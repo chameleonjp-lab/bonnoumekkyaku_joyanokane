@@ -23,7 +23,7 @@
 <meta name="twitter:image" content="https://chameleonjp-lab.github.io/bonnoumekkyaku_joyanokane/share/joya-bell.jpg">
 <meta name="twitter:image:alt" content="月夜の鐘楼に金色の火花が散る。煩悩滅却の一打　除夜の鐘">
 <link rel="preload" href="./type/joya-brush.woff2?v=6" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./style.css?v=6">
+<link rel="stylesheet" href="./style.css?v=7">
 </head>
 <body>
 <main id="game" aria-label="煩悩滅却の一打　除夜の鐘">
@@ -73,6 +73,7 @@
   <header id="scoreBox">
     <div id="scoreFace">
     <canvas id="honor" hidden aria-hidden="true"></canvas>
+    <canvas id="motto" width="936" height="210" role="img" lang="ja" aria-label="涅槃寂静" hidden>涅槃寂静</canvas>
     <p class="kicker"><i></i><span id="resultTitle">一打の結果</span><i></i></p>
     <h2 id="final"><span id="cleared">煩悩滅却</span><strong id="purged"></strong><small> / 108</small></h2>
     <div class="meter" aria-hidden="true"><i id="fill"></i></div>
@@ -101,10 +102,10 @@
   <div class="inside">
    <header><h2 id="shareHeading">スコア画像</h2><button id="closeShare" aria-label="閉じる">×</button></header>
    <div id="picture"></div>
-   <button id="shareFile" class="lacquer" hidden>画像と投稿文を共有</button>
+   <button id="shareFile" class="lacquer" hidden>画像だけを共有</button>
    <p id="howShare"></p>
    <div class="saveRow"><a id="saveScore" class="ghost" download>画像を保存</a><button id="shareCopy" class="ghost">投稿文をコピー</button></div>
-   <a id="postX" href="https://x.com/intent/tweet" rel="noopener noreferrer" referrerpolicy="no-referrer">Xの投稿画面を開く</a>
+   <a id="postX" href="https://x.com/intent/tweet" rel="noopener noreferrer" referrerpolicy="no-referrer">本文だけでXを開く</a>
   </div>
  </dialog>
  <dialog id="modal" aria-labelledby="dialogTitle">
@@ -116,6 +117,6 @@
  </dialog>
  <p id="read" aria-live="polite" class="sr"></p>
 </main>
-<script type="module" src="./game/game.js?v=6"></script>
+<script type="module" src="./game/game.js?v=7"></script>
 </body>
 </html>

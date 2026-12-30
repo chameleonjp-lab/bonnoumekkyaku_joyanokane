@@ -44,39 +44,41 @@ test('language preferences, aliases and fallback',()=>{
  }
  assert.equal(chooseLocale([null,'xx']),'ja')
 });
-test('X links contain only original copy, hashtag and public page in all languages',()=>{
+test('X copy has the exact count, one hashtag and one playable URL at each score in every language',()=>{
  let max=0,cases=0,longest='';
- for(const {ui,words,code} of packs){
-  const names=[...new Map(words.map(w=>[w.name,w])).values()];
-  for(const count of [0,1,5,59,107,108])for(const w of names)for(const practice of [false,true]){
-   const ix=words.indexOf(w),order=words.slice();
-   if(count<108)[order[ix],order[count]]=[order[count],order[ix]];
-   const {href,post}=postFor({result:{count,practice,power:.53,diff:-103},order},ui);
-   const x=new URL(href),text=x.searchParams.get('text');
+ for(const {ui,code} of packs){
+  for(const key of ['shareWord','shareTry','shareZero','shareAll','practice','practiceBtn','practiceAgain','training'])assert.equal(ui[key],undefined);
+  for(let count=0;count<=108;count++){
+   const {href,post}=postFor({result:{count,power:.53,diff:-103}},ui);
+   const x=new URL(href),text=x.searchParams.get('text'),phrase=text.split('\n')[0];
    assert.equal(x.origin+x.pathname,'https://x.com/intent/tweet');
    assert.deepEqual([...x.searchParams.keys()],['text','url']);
    assert.equal(x.searchParams.get('url'),publicURL);
    assert.equal(post,text+'\n'+publicURL);
    assert.ok(post.length<140&&post.length>publicURL.length);
-   assert.equal(text.split('\n').at(-1),'#煩悩滅却の一打_除夜の鐘');
+   assert.deepEqual(text.split('\n'),[phrase,hashtag]);
    assert.equal(text.split('#').length,2);
-   assert.ok(text.split('\n')[0].length>2,code);
-   assert.doesNotMatch(text,/\d|\{word\}|\{n\}|undefined/);
-   if(!practice&&count>0&&count<108)assert.ok(text.includes(w.name),code+' '+w.name);
+   assert.deepEqual(phrase.match(/\d+/g),[String(count)]);
+   if(code==='ja')assert.equal(phrase,'除夜の鐘で煩悩を'+count+'個消した！');
+   assert.doesNotMatch(text,/\{word\}|\{n\}|undefined|無明/);
    if(max<post.length){max=post.length;longest=code}
    cases++
   }
  }
+ assert.equal(cases,1635);
  console.log({cases,max,longest})
 });
 test('Back from X restores an identical order and score without recording a second result',()=>{
  for(const {words} of packs){
-  const run={order:shuffle(words),result:{count:5,diff:-103,power:.53,reason:'ok',practice:false,level:2,accuracy:0}};
+  const run={order:shuffle(words),result:{count:5,diff:-103,power:.53,reason:'ok',level:2,accuracy:0}};
   const state=JSON.parse(JSON.stringify(snapshot(run)));
   assert.deepEqual(restoreRun(state,words),run);
   assert.equal(restoreRun({...state,order:[]},words),null);
   assert.equal(restoreRun({...state,order:Array(108).fill(1)},words),null);
-  assert.equal(restoreRun(null,words),null)
+  assert.equal(restoreRun(null,words),null);
+  assert.equal(restoreRun({...state,result:{...state.result,practice:true}},words),null);
+  assert.equal(restoreRun({...state,result:{...state.result,count:108}},words),null);
+  assert.equal(snapshot({...run,result:{...run.result,practice:true}}),null)
  }
 });
 test('public preview is a 2:1 JPEG only referenced by the two card metadata tags',()=>{

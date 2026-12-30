@@ -1,4 +1,4 @@
-import {Forge,V,tau,cos,sin,pow,abs,noise,max,min,hypot,exp,lit,profile,strand,up,tint,clamp,blend} from './forge.js?v=4';
+import {Forge,V,tau,cos,sin,pow,abs,noise,max,min,hypot,exp,lit,profile,strand,up,tint,clamp,blend} from './forge.js?v=7';
 import {Quaternion,DynamicDrawUsage} from '../lib/three.module.min.js';
 
 // In millimetres, +Y follows the rope, +Z faces the player.

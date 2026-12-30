@@ -1,11 +1,13 @@
-import {gild,isComplete} from './honor.js?v=6';
-import {timingLabel,strengthLabel} from './core.js?v=6';
+import {heading} from '../effects/brush.js?v=7';
+import {motto} from '../type/peace.js?v=7';
+import {gild,isComplete} from './honor.js?v=7';
+import {timingLabel,strengthLabel} from './core.js?v=7';
 
 // The card is rendered locally. The link preview is never used as artwork.
 export const WIDTH=1200, HEIGHT=675;
 export function cardFields(r,t){
  return {
-  header:r.practice?t.training:isComplete(r)?t.full:t.resultTitle,
+  header:isComplete(r)?t.full:t.resultTitle,...(isComplete(r)?{inscription:motto}:{}),
   label:t.purge, count:String(r.count), timing:t.timing, power:t.power,
   time:timingLabel(r.diff,t),strength:strengthLabel(r,t)
  }
@@ -50,14 +52,20 @@ export function drawCard(c,stage,r,t,lang){
   return w
  }
  if(complete){
-  const head=label(f.header,600,126,710,65,62,serif,'#fff1ae',600);
+  const head=370;
+  heading(c,600,124,80,'#ffe6a0');
+  runs.push({s:f.inscription,x:600,y:124,w:head,h:80,px:80,maxW:390,maxH:84});
   for(const dir of [-1,1]){
    const x=600+dir*(head/2+31);diamond(x,125,14);line(dir<0?x-129:x,124,129,2,'#edc882')
   }
   label(f.label,232,269,317,98,jp?78:61,brush,gold,jp?400:600);
   label(f.count,600,264,384,190,257,'"Times New Roman",serif',gold);
   label('/ 108',965,272,294,96,88,sans,'#fff0bb');
-  line(114,396,972,3,'#fad986');diamond(600,397,17);
+  const width=label(f.header,600,392,566,36,34,serif,'#ffe3a4',600);
+  for(const dir of [-1,1]){
+    const x=600+dir*(width/2+30);
+    line(dir<0?114:x,391,Math.abs(486-width/2-30),2,'#fad986');diamond(x,392,12)
+  }
  }else{
  line(24,22,1152,2,'#b48a4e88');line(24,651,1152,2,'#b48a4e88');
  for(const x of [24,1176])for(const y of [23,652])diamond(x,y,9);
@@ -84,7 +92,9 @@ export function renderScore(stage,r,t,lang){
  if(!c)throw Error('Canvas unavailable');
  drawCard(c,stage,r,t,lang);
  return new Promise((resolve,reject)=>{
+  const timer=setTimeout(()=>reject(Error('Image encoding timed out')),8000);
   canvas.toBlob(blob=>{
+   clearTimeout(timer);
    canvas.width=canvas.height=1;
    if(!blob?.size){reject(Error('No image'));return}
    resolve(blob)

@@ -15,14 +15,14 @@ test('gold is exclusive to a full real strike, including when returning from X',
  assert.deepEqual([WIDTH,HEIGHT],[1200,675]);
  assert.equal(ordinary.count,107);
  for(const {ui,words} of packs){
-  for(const d of [-5.01,-5,0,5,5.01])for(const p of [0,.99999,1])for(const practice of [true,false]){
-   const result=score(d,{reason:'ok',power:p},practice);
+  for(const d of [-5.01,-5,0,5,5.01])for(const p of [0,.99999,1]){
+   const result=score(d,{reason:'ok',power:p});
    const restored=restoreRun(snapshot({result,order:words}),words);
-   const gold=!practice&&p===1&&Math.abs(d)<=5;
+   const gold=p===1&&Math.abs(d)<=5;
    for(const r of [result,restored.result]){
     assert.equal(isComplete(r),gold);
     const f=cardFields(r,ui);
-    assert.equal(f.header,gold?ui.full:practice?ui.training:ui.resultTitle);
+    assert.equal(f.header,gold?ui.full:ui.resultTitle);
     assert.equal(f.count,String(result.count));
     assert.ok(Object.values(f).every(s=>s&&typeof s==='string'))
    }
@@ -38,11 +38,12 @@ test('only excluded device motion gets a reason, weak and outside taps stay clea
    const note=impactNote({reason},ui);
    if(reason==='motion')assert.ok(note&&note===ui.shake);else assert.equal(note,'')
   }
-  assert.equal(impactNote({reason:'motion',practice:true},ui),'');
+  assert.equal(ui.practice,undefined);
   assert.equal(ui.weak,undefined);assert.equal(ui.level,undefined)
  }
  const html=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8');
  const game=readFileSync(new URL('../dist/game/game.js',import.meta.url),'utf8');
+ assert.doesNotMatch(game,/ui\.practice|function practice\(|prepare\(true\)/);
  assert.doesNotMatch(html,/id="(?:rank|steps|powerRow)"/);
  assert.doesNotMatch(game,/ui\.(?:weak|level|outside)|['"](?:rank|steps|powerRow)['"]/);
  assert.match(game,/impactNote\(r,ui\)/);
@@ -90,4 +91,17 @@ test('late JPEG completion, image allocation failure and retry cannot share a st
  assert.equal(c.file,null);assert.equal(c.url,null);await assert.rejects(fetch(url));
  assert.ok(await c.prepare(null,win,null,'ja',()=>data));
  assert.ok(c.file.name.includes('gold'));c.clear();assert.equal(c.ready,null)
+})
+
+test('photo-only sharing is a separate action when the extension cannot take text plus photo',async()=>{
+ const file=new File([data],'joya.jpg',{type:data.type});
+ let sent=[];
+ const client={canShare:o=>!o.text,share:o=>sent.push(o)};
+ assert.equal(await sendScore(client,file,'post'),'manual');
+ assert.equal(sent.length,0);
+ assert.equal(await sendScore(client,file,null),'handed-off');
+ assert.deepEqual(sent,[{files:[file]}]);
+ const silent={canShare:()=>true,share:()=>new Promise(()=>{})};
+ assert.equal(await sendScore(silent,file,'post',4),'manual');
+ assert.equal(await sendScore(client,file,null),'handed-off')
 })

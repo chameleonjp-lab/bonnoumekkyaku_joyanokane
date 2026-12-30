@@ -1,10 +1,10 @@
 import * as T from '../lib/three.module.min.js';
-import {V,pulse,sin,cos,clamp} from './forge.js?v=4';
-import {makeTemple,moon,lamps} from './temple.js?v=4';
-import {makeBell,strikePoint} from './bronze.js?v=4';
-import {makeBeam,makeKnot,slings} from './beam.js?v=4';
-import {makeGrip} from './hands.js?v=4';
-import {SoftwareRenderer} from './cpu.js';
+import {V,pulse,sin,cos,clamp} from './forge.js?v=7';
+import {makeTemple,moon,lamps} from './temple.js?v=7';
+import {makeBell,strikePoint} from './bronze.js?v=7';
+import {makeBeam,makeKnot,slings} from './beam.js?v=7';
+import {makeGrip} from './hands.js?v=7';
+import {SoftwareRenderer} from './cpu.js?v=7';
 export function assemble(){
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(42,.46,10,64000);
  cam.position.set(0,247,4490);
@@ -22,7 +22,16 @@ export function assemble(){
    return end.y-Math.sqrt(Math.max(0,ray.lengthSq()-dx*dx-dz*dz))-q.y
  }
  let side=460;
- function pose(travel,light=0,vibration=0){
+ let lowered=false;
+ function pose(travel,light=0,vibration=0,fall=null){
+   if(fall||lowered){
+    lowered=!!fall;
+    cam.rotation.x=-(fall?.tilt||0);
+    cam.updateMatrixWorld();
+    temple.material.uniforms.gap.value=1095+(fall?.y||0);
+    swing.visible=!fall?.outside;
+    for(const h of hangers)h.mesh.visible=swing.visible
+   }
    const k=travel/915;
    const x=travel*.09+(side-82.35)*k*k*k;
    let y=0;
@@ -44,6 +53,12 @@ export function assemble(){
    bell.rotation.z=vibration*.014;
    bell.position.set(1475*sin(bell.rotation.z),0,0);
    bell.scale.set(1+vibration*.014,1,1-vibration*.014);
+   if(fall){
+     // Keep every point of the lip on or above the timber. Only the diameter rings.
+     bell.rotation.z=0;
+     bell.position.set(0,fall.y,0);
+     bell.scale.set(1+fall.ring,1,1-fall.ring)
+   }
    for(const {mesh,b,end,ray} of hangers){
     mesh.position.copy(b).applyQuaternion(swing.quaternion).add(swing.position);
     delta.copy(end).sub(mesh.position);
@@ -69,12 +84,13 @@ export function mount(el){
  }catch{}
  if(!renderer)renderer=new SoftwareRenderer(el);
  let force=true,prior='',W,H;
- function draw(travel,amount=0,vibration=0){
+ function draw(travel,amount=0,vibration=0,fall=null){
    const t=renderer.cpu?Math.round(travel/3)*3:travel;
-   const id=Math.round(vibration*120)+":"+t+'_'+(renderer.cpu?0:Math.round(amount*20));
+   const id=Math.round(vibration*120)+":"+t+'_'+(renderer.cpu?0:Math.round(amount*20))+
+     (fall?'|'+[Math.round(fall.y),Math.round(fall.tilt*10000),Math.round(fall.ring*1000),+fall.outside].join('/'):'');
    if(!force&&prior===id)return;
    force=false;prior=id;
-   world.pose(t,amount,vibration);renderer.render(world.scene,world.cam,id);
+   world.pose(t,amount,vibration,fall);renderer.render(world.scene,world.cam,id);
  }
  function resize(w,h){
     W=w;H=h;world.frame(w,h);
@@ -83,5 +99,9 @@ export function mount(el){
  }
  const project=p=>{let v=p.clone().project(world.cam);return [(v.x+1)*W*.5,(1-v.y)*H*.5]};
  el.addEventListener('webglcontextrestored',()=>{force=true});
- return {draw,resize,cpu:!!renderer.cpu,points:()=>({boss:project(strikePoint),ink:project(V(0,652,450)),moon:project(moon),lamps:lamps.map(project)})}
+ function ground(){
+  const front=project(V(0,-1095,516)),center=project(V(0,-1095,0)),edge=project(V(520,-1095,0));
+  return {x:center[0],y:center[1],rx:edge[0]-center[0],ry:front[1]-center[1]}
+ }
+ return {draw,resize,ground,cpu:!!renderer.cpu,points:()=>({boss:project(strikePoint),ink:project(V(0,652,450)),moon:project(moon),lamps:lamps.map(project)})}
 }

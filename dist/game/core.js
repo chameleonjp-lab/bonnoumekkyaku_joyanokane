@@ -1,4 +1,4 @@
-import ja from '../lang/ja.js?v=6';
+import ja from '../lang/ja.js?v=7';
 // The clock is independent of render cadence. Sensor values are m/s², never pressure.
 export const PASS=640,PULL=475,CONTACT=195,DRAW=915,GOAL=108,MAX_STRENGTH=5.4;
 export const stages=[1,5,10,18,27,39,52,68,84,100];
@@ -62,21 +62,21 @@ export function timing(diff){
  if(d<=44)return .56*(44-d)/28;
  return 0
 }
-export function score(diff,measurement,practice=false){
+export function score(diff,measurement){
  const d=Math.abs(diff),accuracy=timing(diff);
- if(!practice&&measurement?.reason==='missing')return {invalid:true};
- const power=practice?null:sat(measurement.power||0);
+ if(!measurement||measurement.reason==='missing')return {invalid:true};
+ const power=sat(measurement.power||0);
  const p=power||0;
  // Outside the timing zone the tap alone is worth up to ten. Blend it out
  // towards the centre, so moving closer can never cost a point.
  const raw=accuracy*(10+98*Math.pow(p,1.48))+10*p*(1-accuracy)**3;
- const complete=!practice&&measurement.reason==='ok'&&d<=5&&p===1;
+ const complete=measurement.reason==='ok'&&d<=5&&p===1;
  const count=complete?GOAL:raw>0?Math.max(1,Math.min(GOAL-1,Math.floor(raw+1e-9))):0;
  const grade=count===0?'miss':d<=16&&p>=.56?'perfect':'near';
- return {practice,diff,accuracy,power,reason:practice?'practice':measurement.reason,count,grade,level:stageFor(count)}
+ return {diff,accuracy,power,reason:measurement.reason,count,grade,level:stageFor(count)}
 }
 export class Attempt{
- constructor(target,practice,order=[]){this.order=order;this.target=target;this.practice=practice;this.phase='ready'}
+ constructor(target,order=[]){this.order=order;this.target=target;this.phase='ready'}
  pull(t){
   if(this.phase!=='ready')return false;
   this.start=t+PULL;this.phase='aim';return true
@@ -84,7 +84,7 @@ export class Attempt{
  expire(t){
    if(this.phase!=='aim'||t<this.start+PASS)return null;
    this.phase='done';
-   return {...score(0,{power:0,reason:'timeout'},this.practice),diff:null,reason:'timeout',power:null,accuracy:0,count:0,level:0,grade:'miss'}
+   return {...score(0,{power:0,reason:'timeout'}),diff:null,reason:'timeout',power:null,accuracy:0,count:0,level:0,grade:'miss'}
  }
  strike(t){
    if(this.phase!=='aim'||!Number.isFinite(t)||t<this.start||t>=this.start+PASS)return false;
@@ -94,7 +94,7 @@ export class Attempt{
  contact(samples){
    if(this.phase!=='swing')return null;
    this.phase='done';
-   return score(this.lock.diffMs,this.practice?null:impact(samples,this.struck),this.practice)
+   return score(this.lock.diffMs,impact(samples,this.struck))
  }
 }
 // Each name has a distinct rise and break. Ten seconds for a full sweep, longer holds for rare final words.
@@ -152,14 +152,14 @@ export function strengthLabel(r,t=ja){
  return n+' / 100'
 }
 export function impactNote(r,t=ja){
- return !r.practice&&r.reason==='motion'?t.shake:''
+ return r.reason==='motion'?t.shake:''
 }
 export function resultWords({result,order},side){
  return side==='gone'?order.slice(0,result.count):order.slice(result.count)
 }
 export function resultText(run,side='left',t=ja){
  const r=run.result;
- const lines=[t.kicker+(t===ja?'　':' · ')+t.title+(r.practice?' ('+t.practice+')':''),
+ const lines=[t.kicker+(t===ja?'　':' · ')+t.title,
   t.purge+' '+r.count+' / 108　'+t.left+' '+(GOAL-r.count),
   t.timing+' '+timingLabel(r.diff,t)+'　'+t.power+' '+strengthLabel(r,t)];
  if(side==='score')return lines.join('\n');
