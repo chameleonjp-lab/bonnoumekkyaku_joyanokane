@@ -22,8 +22,8 @@
 <meta name="twitter:description" content="百八の煩悩、あなたはいくつ祓える？">
 <meta name="twitter:image" content="https://chameleonjp-lab.github.io/bonnoumekkyaku_joyanokane/share/joya-bell.jpg">
 <meta name="twitter:image:alt" content="月夜の鐘楼に金色の火花が散る。煩悩滅却の一打　除夜の鐘">
-<link rel="preload" href="./type/joya-brush.woff2?v=5" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./style.css?v=5">
+<link rel="preload" href="./type/joya-brush.woff2?v=6" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./style.css?v=6">
 </head>
 <body>
 <main id="game" aria-label="煩悩滅却の一打　除夜の鐘">
@@ -39,6 +39,7 @@
      <span id="code" aria-hidden="true">JA</span><select id="language" aria-label="言語" translate="no"></select>
     </label>
     <button id="repairAudio" hidden>音を復帰</button>
+    <button id="music" class="icon" aria-label="BGMを流す" aria-pressed="false"><span aria-hidden="true">♪</span></button>
     <button id="audio" class="icon" aria-label="音を消す"><i class="cone"></i><i class="waves"></i></button>
     <button id="help" class="icon" aria-label="遊び方">?</button>
     <button id="pause" class="icon" aria-label="一時停止" hidden><i></i><i></i></button>
@@ -53,9 +54,8 @@
    </div>
  </section>
  <button id="play" hidden aria-label="引け！">
-   <span id="aimText"><span id="bonnoTag"></span><b id="bonno" lang="ja" translate="no"></b><span id="meaning" hidden></span></span>
+   <span id="aimText" class="call"><b id="prompt">引け！</b></span>
    <span class="actions">
-    <span class="call"><i></i><b id="prompt">引け！</b><i></i></span>
     <span id="track" hidden>
      <span id="rail"><span class="ticks"></span><span id="zone"><span></span></span><span id="needle"></span></span>
     </span>
@@ -63,7 +63,6 @@
    </span>
  </button>
  <section id="chain" hidden>
-   <div id="powerRow"><span id="rank"></span><div id="steps"></div></div>
    <div id="seals" aria-hidden="true" hidden><b lang="ja" translate="no" hidden>煩</b><b lang="ja" translate="no" hidden>悩</b><b lang="ja" translate="no" hidden>滅</b><b lang="ja" translate="no" hidden>却</b><span hidden>精進が足りない</span></div>
    <div class="blast">
     <p id="verdict"></p><p id="currentName"></p>
@@ -72,16 +71,17 @@
  </section>
  <section id="result" hidden aria-labelledby="resultTitle">
   <header id="scoreBox">
+    <div id="scoreFace">
+    <canvas id="honor" hidden aria-hidden="true"></canvas>
     <p class="kicker"><i></i><span id="resultTitle">一打の結果</span><i></i></p>
     <h2 id="final"><span id="cleared">煩悩滅却</span><strong id="purged"></strong><small> / 108</small></h2>
     <div class="meter" aria-hidden="true"><i id="fill"></i></div>
     <div id="stats"><div><small>タイミング</small><span id="accuracy"></span></div><div><small>一打の強さ</small><span id="force"></span></div></div>
     <p id="feedback"></p>
+    </div>
     <div class="sharing">
-     <a id="share" href="https://x.com/intent/tweet" rel="noopener noreferrer" referrerpolicy="no-referrer">
-      <span>Xでシェア</span>
-     </a>
-     <button id="shareCopy" class="link" hidden>投稿文をコピー</button>
+     <button id="share" type="button"><span>Xでシェア</span></button>
+     <button id="imageButton" class="link" aria-haspopup="dialog">スコア画像</button>
     </div>
   </header>
   <p class="kicker" id="detailsTitle"><i></i><span>煩悩の内訳</span><i></i></p>
@@ -97,6 +97,16 @@
   </div>
   <footer id="scoreActions"><button id="top" class="ghost">題名に戻る</button><button class="lacquer" id="replay"><span>再挑戦</span></button></footer>
  </section>
+ <dialog id="shareBox" aria-labelledby="shareHeading">
+  <div class="inside">
+   <header><h2 id="shareHeading">スコア画像</h2><button id="closeShare" aria-label="閉じる">×</button></header>
+   <div id="picture"></div>
+   <button id="shareFile" class="lacquer" hidden>画像と投稿文を共有</button>
+   <p id="howShare"></p>
+   <div class="saveRow"><a id="saveScore" class="ghost" download>画像を保存</a><button id="shareCopy" class="ghost">投稿文をコピー</button></div>
+   <a id="postX" href="https://x.com/intent/tweet" rel="noopener noreferrer" referrerpolicy="no-referrer">Xの投稿画面を開く</a>
+  </div>
+ </dialog>
  <dialog id="modal" aria-labelledby="dialogTitle">
   <div class="inside">
     <h2 id="dialogTitle"></h2><div id="explain"></div>
@@ -106,6 +116,6 @@
  </dialog>
  <p id="read" aria-live="polite" class="sr"></p>
 </main>
-<script type="module" src="./game/game.js?v=5"></script>
+<script type="module" src="./game/game.js?v=6"></script>
 </body>
 </html>

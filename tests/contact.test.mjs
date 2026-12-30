@@ -25,13 +25,16 @@ test('true metric scene and finite vertices without texture inputs',()=>{
  });
  assert.ok(tris>100000&&tris<610000);console.log({triangles:tris,dimensions:size.toArray()});
 });
-test('only the share preview may be an image, never a runtime asset',()=>{
+test('only the link preview is stored as an image, score cards can copy the 3D stage',()=>{
  const dir=new URL('../dist/',import.meta.url);
  for(let name of readdirSync(dir,{recursive:true})){
   if(name==='share/joya-bell.jpg')continue;
   assert.doesNotMatch(name,/\.(?:webp|png|jpeg|jpg|gif|avif|svg|ktx|bmp|hdr)$/i);
   if(name.startsWith('lib/')||!name.match(/\.(?:js|html|css)$/))continue;
-  assert.doesNotMatch(readFileSync(new URL(name,dir),'utf8'),/new Image\(|\bdrawImage\(|<img|<svg|data:image|TextureLoader|CanvasTexture|ImageBitmap|background-image/);
+  let source=readFileSync(new URL(name,dir),'utf8');
+  if(name==='game/card.js')source=source.replace('c.drawImage(stage,0,sy,sw,sh,0,0,WIDTH,HEIGHT)','');
+  if(name==='game/game.js')source=source.replace("const img=document.createElement('img');",'');
+  assert.doesNotMatch(source,/createElement\(['"]img['"]|new Image\(|\bdrawImage\(|<img|<svg|data:image|TextureLoader|CanvasTexture|ImageBitmap|background-image/);
  }
 });
 test('log tangent to cast bell at impact only, actual boss vertices and end plane within a millimetre',()=>{

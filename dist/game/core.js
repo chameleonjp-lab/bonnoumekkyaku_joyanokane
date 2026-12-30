@@ -1,4 +1,4 @@
-import ja from '../lang/ja.js?v=5';
+import ja from '../lang/ja.js?v=6';
 // The clock is independent of render cadence. Sensor values are m/s², never pressure.
 export const PASS=640,PULL=475,CONTACT=195,DRAW=915,GOAL=108,MAX_STRENGTH=5.4;
 export const stages=[1,5,10,18,27,39,52,68,84,100];
@@ -150,6 +150,9 @@ export function strengthLabel(r,t=ja){
  if(r.reason==='motion')return t.ignored;
  const n=r.power===1?100:Math.min(99,Math.max(r.power>0?1:0,Math.round(r.power*100)));
  return n+' / 100'
+}
+export function impactNote(r,t=ja){
+ return !r.practice&&r.reason==='motion'?t.shake:''
 }
 export function resultWords({result,order},side){
  return side==='gone'?order.slice(0,result.count):order.slice(result.count)
