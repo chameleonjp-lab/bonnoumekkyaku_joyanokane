@@ -7,7 +7,7 @@ import {languages,storageKey,chooseLocale,withNumber as num,loadLocale,applyLoca
 import {isComplete,decorateFace} from './honor.js?v=7'
 import {ScoreImage} from './card.js?v=7'
 import {publicURL,postFor,snapshot,restoreRun,sendScore,sharePayload} from './share.js?v=8'
-import {Attempt,CONTACT,PULL,pullAt,PASS,gauge,epochTime,targetAfter,schedule,swingAt,effectAge,shuffle,timingLabel,strengthLabel,impactNote,resultText,resultWords,impact} from './core.js?v=7'
+import {Attempt,CONTACT,PULL,pullAt,PASS,gauge,epochTime,targetAfter,schedule,swingAt,effectAge,shuffle,timingLabel,strengthLabel,impactNote,resultText,resultWords,impact} from './core.js?v=9'
 import {Effects} from '../effects/effects.js?v=7'
 import {mount} from '../scene/model.js?v=7'
 import {Finale} from './finale.js'
