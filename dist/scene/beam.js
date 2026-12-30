@@ -1,7 +1,7 @@
-import {Forge,V,tau,cos,sin,pow,abs,noise,grain,max,min,hypot,exp,lit,profile,strand,forward,up,tint,clamp,blend,rng} from './forge.js'
+import {Forge,V,tau,cos,sin,pow,abs,noise,grain,max,min,hypot,exp,lit,profile,strand,forward,up,tint,clamp,blend,rng} from './forge.js?v=4'
 import {Quaternion} from '../lib/three.module.min.js';
-import {strikePoint} from './bronze.js';
-import {local} from './hands.js';
+import {strikePoint} from './bronze.js?v=4';
+import {local} from './hands.js?v=4';
 const axis=V(.076,-.108,1).normalize();
 export const logQ=new Quaternion().setFromUnitVectors(forward,axis);
 const offset=Math.sqrt(59*59*(axis.x*axis.x+axis.y*axis.y)+46*46*axis.z*axis.z)/axis.z;
@@ -65,8 +65,15 @@ export function makeBeam(){
 export function makeKnot(){
  const f=new Forge();
  const a=logAt(0,-19,2100),entry=local(0,78,0);
- const way=[a,a.clone().add(V(-3,-1,42)),a.clone().add(V(-35,-3,118)),entry.clone().add(V(17,-8,-44)),entry];
+ const way=[a,a.clone().add(V(-5,4,42)),a.clone().add(V(-40,38,139)),entry.clone().add(V(10,29,-32)),entry.clone().add(V(5,18,-5)),entry];
  strand(f,way,16,3.48,9);
+ // A short whipping binds the bend and the straight part of the pull rope.
+ const collar=[];
+ for(let i=0;i<=105;i++){
+   const t=i/105,a=t*tau*5.65;
+   collar.push(local(16*cos(a),64+26*t,16*sin(a)-2*t*t))
+ }
+ f.pipe(collar,2.59,(n,l,u,v)=>lit([165,112,60],n,19,.92+.12*cos(u*tau*7+v*76)),7,105);
  const dark=(n)=>lit([84,47,25],n,12);
  f.ball(a,[34,33,9],dark,20,9);
  for(let j=0;j<2;j++){
@@ -81,7 +88,7 @@ export const anchorY=1810;
 export function slings(){
  let out=[];
  for(let z of [230,1870])for(let s of [-1,1]){
-  const f=new Forge(),b=logAt(s*27+35,90,z),end=V(z===230?1035+s*41:790+s*48,anchorY,b.z-310);
+  const f=new Forge(),b=logAt(s*27+35,90,z),end=z===230?V(1006+s*38,anchorY,515-s*17):V(776+s*49,anchorY,2431-s*20);
   const ray=end.clone().sub(b);
   strand(f,[V(),ray.clone().multiplyScalar(.5),ray],14,19,7);
   const mesh=f.finish('吊り綱');mesh.position.copy(b);
