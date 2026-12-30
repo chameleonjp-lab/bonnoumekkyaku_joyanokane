@@ -24,7 +24,7 @@ export const lit=(base,n,shine=0,k=1)=>{
 export const pulse={value:0};
 export function surfaceMaterial(name=''){
  const materialKind=name==='梵鐘'?1:name==='撞木'?2:name==='綱と両手'?3:name==='雪の鐘楼'?4:5;
- return new T.ShaderMaterial({side:T.DoubleSide,uniforms:{pulse,kind:{value:materialKind}},vertexShader:`
+ return new T.ShaderMaterial({side:T.DoubleSide,uniforms:{pulse,gap:{value:1095},kind:{value:materialKind}},vertexShader:`
  attribute vec3 color;
  varying vec3 shade;
  varying vec3 pos;
@@ -40,6 +40,7 @@ export function surfaceMaterial(name=''){
  varying vec3 pos;
  varying vec3 loc;
  uniform float pulse;
+ uniform float gap;
  uniform int kind;
  float random3(vec3 v){
   v=fract(v*vec3(.1031,.11369,.13787));v+=dot(v,v.yzx+19.19);
@@ -123,6 +124,13 @@ export function surfaceMaterial(name=''){
          C+=wet*vec3(.98,.64,.27);
          C+=vec3(.081,.067,.066)*smoothstep(.91,1.,timber)*rough;
          C*=1.-.31*exp(-abs(pos.x)*.005);
+         // Penumbra shrinks towards the lip as it approaches the planks.
+         float dR=length(pos.xz);
+         float nearFloor=1.-smoothstep(0.,1095.,gap);
+         float under=1.-smoothstep(487.,568.+gap*.33,dR);
+         C*=1.-under*mix(.07,.89,nearFloor);
+         float ringLight=exp(-abs(dR-542.)*.018);
+         C+=vec3(.51,.204,.032)*pulse*ringLight*nearFloor;
        }else{
          float beam=length(vec2(abs(pos.x)-528.,pos.y-803.));
          C+=vec3(.35,.125,.015)*exp(-beam*.0021)*(.72+.26*timber);
