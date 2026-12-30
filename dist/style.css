@@ -280,9 +280,9 @@ h1{font-size:min(14.8cqw,8.35cqh)}
 #scoreFace.complete{box-shadow:0 4px 27px #9f3e1673;background:#49110b;padding:10cqw 4.3cqw 8.3cqw;text-shadow:0 2px 5px #310300;color:#fff2c0}
 .complete #resultTitle{font:600 5.3cqw/1.42 var(--serif);color:#fff1b0;letter-spacing:.15em;max-width:74%;text-wrap:balance}
 .local .complete #resultTitle{letter-spacing:0;font-size:5cqw}
-.complete #final{margin:1.05cqh 0 1.65cqh;gap:1cqw;display:grid;grid-template-columns:minmax(0,1fr) max-content minmax(0,1fr);align-items:center;text-shadow:0 1px 6px #480000}
-/* Allow for wider fallback digits and the last glyph beyond negative tracking. */
-.complete #final strong{font-size:min(17.4cqw,12.3cqh);padding-inline:.06em .105em;filter:drop-shadow(0 2px 3px #380601) drop-shadow(0 0 8px #df7f1799);text-shadow:none}
+.complete #final{margin:1.05cqh 0 1.65cqh;gap:1cqw;display:grid;grid-template-columns:minmax(0,1fr) 31cqw minmax(0,1fr);align-items:center;text-shadow:0 1px 6px #480000}
+.complete #final #purged{font-size:14cqw;letter-spacing:0;background:none;-webkit-text-fill-color:currentColor}
+.complete #final #perfectDigits{display:block;width:100%;height:auto;align-self:center;pointer-events:none}
 .complete #final span{font-size:5.25cqw;color:#ffe6a3;white-space:normal;text-wrap:balance;hyphens:none;word-break:keep-all}
 .complete #final small{white-space:nowrap}
 .local .complete #final span{font-size:4.12cqw}
