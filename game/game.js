@@ -2,7 +2,7 @@ import {Awakening,fallPose,paintEnding,IMPACT,END} from '../effects/awakening.js
 import {heading} from '../effects/brush.js?v=7'
 import {motto} from '../type/peace.js?v=7'
 import {MotionSession} from './motion.js?v=7'
-import {languages,storageKey,chooseLocale,withNumber as num,loadLocale,applyLocale} from './language.js?v=7'
+import {languages,storageKey,chooseLocale,withNumber as num,loadLocale,applyLocale} from './language.js?v=11'
 import {isComplete,decorateFace} from './honor.js?v=7'
 import {ScoreImage} from './card.js?v=7'
 import {publicURL,postFor,snapshot,restoreRun,sendScore,sharePayload} from './share.js?v=7'
@@ -293,11 +293,28 @@ function redrawHonor(){
  if(!$('honor').hidden)decorateFace($('honor'))
 }
 new ResizeObserver(redrawHonor).observe($('scoreFace'));
+function paintPerfectDigits(){
+ const canvas=$('perfectDigits');
+ if(!canvas)return false;
+ try{
+  const c=canvas.getContext('2d');
+  if(!c)return false;
+  c.setTransform(4,0,0,4,0,0);
+  c.clearRect(0,0,222,116);
+  const gold=c.createLinearGradient(0,12,0,104);
+  gold.addColorStop(0,'#fff8d7');gold.addColorStop(.68,'#ffe6a6');gold.addColorStop(1,'#ffca71');
+  c.fillStyle=gold;
+  c.fill(new Path2D('M11 30L39 12H44V89Q44 97 60 97V102H12V97Q30 97 30 89V31Q30 25 13 34Z M104 12C146 12 146 104 104 104C62 104 62 12 104 12ZM104 18C81 18 81 98 104 98C127 98 127 18 104 18Z M166 55C155 48 151 42 151 33C151 5 204 5 204 32C204 42 197 49 187 54C202 63 208 70 208 81C208 112 147 113 147 82C147 70 154 62 166 55ZM182 51C198 41 196 18 178 18C159 18 154 37 182 51ZM171 59C152 72 156 98 178 98C200 98 205 77 171 59Z'),'evenodd');
+  return true
+ }catch{return false}
+}
 function displayResult(){
  const r=run.result;
  scene('result');fx.reset();$('world').style.transform='';world.draw(96);fx.points=world.points();fx.paint(clock(),0,null);
  const complete=isComplete(r);
  $('scoreFace').classList.toggle('complete',complete);
+ const painted=complete&&paintPerfectDigits();
+ show('perfectDigits',painted);show('purged',!painted);
  show('honor',complete);show('motto',complete);
  if(complete){
   const c=$('motto').getContext('2d');
