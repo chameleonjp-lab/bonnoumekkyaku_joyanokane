@@ -1,3 +1,4 @@
+import {TempleMusic} from './music.js?v=6';
 // One playback path for the temple bell. All timings
 // except performance.now() use the context's own clock, in seconds.
 const FILES = ['perfect'];
@@ -29,6 +30,7 @@ async function request(name) {
 export class BellAudio {
   constructor() {
     this.enabled = true;
+    this.music = new TempleMusic(this);
     this.ctx = null;
     this.buffers = new Map();
     this.fetches = new Map();
@@ -98,7 +100,8 @@ export class BellAudio {
     this.bus = bus;
     ctx.onstatechange = () => {
       if (this.ctx !== ctx) return;
-      if (ctx.state === 'running') { this.status?.(true); return; }
+      if (ctx.state === 'running') { this.status?.(true); this.music.sync(); return; }
+      this.music.stop();
       const tail = this.restartTail || !!this.ringing;
       this.hush();
       if (!this.enabled || globalThis.document?.hidden) return;
@@ -116,6 +119,7 @@ export class BellAudio {
     const serial=++this.recovery;
     const old = this.ctx;
     if (rebuild && old) {
+      this.music.stop();
       const tail = this.restartTail || !!this.ringing;
       this.hush();
       this.restartTail = tail;
@@ -129,7 +133,7 @@ export class BellAudio {
     const ready = this.unlock(), ctx = this.ctx, epoch = this.epoch;
     const ok = await ready;
     if (ctx !== this.ctx || this.epoch !== epoch || !this.enabled || globalThis.document?.hidden) return false;
-    if(this.recovery===serial)this.status?.(ok);
+    if(this.recovery===serial){this.status?.(ok);this.music.sync()}
     return ok;
   }
 
@@ -147,6 +151,7 @@ export class BellAudio {
       const ctx = this.ctx || this.open();
       if (!ctx) return false;
       this.loadCues();
+      this.music.sync();
       if (ctx.state === 'running' && this.buffers.size === FILES.length) return true;
       if (this.pending) return this.pending;
       const epoch = this.epoch;
@@ -189,6 +194,7 @@ export class BellAudio {
   setEnabled(enabled) {
     this.enabled = Boolean(enabled);
     if (!this.enabled) {
+      this.music.stop();
       this.hush();
       return Promise.resolve(false);
     }
@@ -330,7 +336,7 @@ export class BellAudio {
       if (ctx.state !== 'closed') ctx.close().catch(() => {});
     }
     this.primed = this.ctx = this.bus = null;
-    this.buffers.clear();this.effects.clear();
+    this.buffers.clear();this.effects.clear();this.music.buffer=null;
     this.fetches.clear();
   }
 }
