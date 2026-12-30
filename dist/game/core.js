@@ -40,18 +40,51 @@ export function impact(samples,tap){
  const mag=s=>Math.hypot(s.x-x,s.y-y,s.z-z);
  const normal=s=>Math.abs(s.z-z);
  const noise=median(base.map(mag));
- const peak=tapArea.reduce((a,b)=>mag(a)>mag(b)?a:b);
- const m=mag(peak),n=normal(peak);
- const spread=feed.filter(s=>s.t>tap+90);
- const held=spread.length>0&&spread.every(s=>mag(s)>Math.max(1.35,m*.58));
- if(!spread.length||tap-base.at(-1).t>123||!feed.some(s=>s.t<tap&&s.t>=tap-55))return invalid('missing');
- if(noise>.78||base.filter(s=>mag(s)>1.68).length>2||held||m>30||(m>1.2&&n/m<.56))return invalid('motion');
- // A local, short pulse along the normal of the screen, relative to the hand's motion.
- const value=Math.max(0,(n*.86+m*.14)-1.8*noise);
- // Rate of rise, in m/s³. A large yet slowly changing sample is not a fast tap.
- const prior=feed[feed.indexOf(peak)-1];
- if(!prior||peak.t-prior.t>47)return invalid('missing');
- const rise=Math.max(0,n-normal(prior))*1000/(peak.t-prior.t);
+ // Detect the first short normal impulse, not the largest movement of the hand.
+ const early=feed.filter(s=>s.t<tap-36);
+ const tail=feed.filter(s=>s.t>tap+90);
+ if(!tail.length||tap-base.at(-1).t>123||!feed.some(s=>s.t<tap&&s.t>=tap-55))return invalid('missing');
+ const span=k=>Math.max(...early.map(s=>s[k]))-Math.min(...early.map(s=>s[k]));
+ if(Math.hypot(span("x"),span("y"))>2.6||noise>.78||early.filter(s=>mag(s)>1.68).length>2||
+    early.some(s=>mag(s)>3.4)||feed.some(s=>mag(s)>30))return invalid('motion');
+ let hit=null;
+ for(const p of tapArea){
+   if(p.t>tap+50)break;
+   const i=feed.indexOf(p),prev=feed[i-1],next=feed[i+1];
+   if(!prev||!next||p.t-prev.t>47||next.t-p.t>47)continue;
+   const n=normal(p),m=mag(p);
+   if(n<.8||n<m*.56||(n<normal(next)&&(next.z-z)*(p.z-z)>0)||n<=normal(prev))continue;
+   const rise=(n-normal(prev))*1000/(p.t-prev.t);
+   if(rise<=53||n-normal(prev)<n*.36)continue;
+   // A gradual swing can also have a steep slope. Require a quiet lead-in
+   // and a release or reversal, allowing the grip to recoil afterwards.
+   const before=feed.slice(0,i).filter(s=>s.t>=p.t-90);
+   const after=feed.slice(i+1).filter(s=>s.t<=p.t+65);
+   if(!before.some(s=>s.t<=p.t-16&&mag(s)<Math.max(1.2,n*.28))||
+      before.some(s=>s.t<=p.t-35&&mag(s)>Math.max(1.6,n*.32))||
+      !after.some(s=>(s.z-z)*Math.sign(p.z-z)<n*.48))continue;
+   // Reject broad one-way swings, including between sparse readings.
+   const level=s=>(s.z-z)*Math.sign(p.z-z);
+   let l=i,r=i;
+   while(l>0&&level(feed[l-1])>=n*.5)l--;
+   while(r+1<feed.length&&level(feed[r+1])>=n*.5)r++;
+   const first=feed[l],last=feed[r],left=feed[l-1],right=feed[r+1];
+   if(!left||!right)continue;
+   const crossing=(a,b)=>a.t+(b.t-a.t)*(n*.5-level(a))/(level(b)-level(a));
+   if(crossing(last,right)-crossing(left,first)>45)continue;
+   hit={p,n,rise};break
+ }
+ if(!hit)return invalid(feed.some(s=>mag(s)>1.2)?'motion':'weak');
+ const {p,n,rise}=hit;
+ // A single rebound may exceed the tap. Repeated large reversals indicate shaking.
+ let direction=Math.sign(p.z-z),flips=0;
+ for(const s of feed){
+   if(s.t<=p.t||normal(s)<Math.max(1.6,n*.55))continue;
+   if(Math.sign(s.z-z)!==direction){direction=-direction;flips++}
+ }
+ if(flips>=2||(tail.every(s=>normal(s)>Math.max(1.35,n*.58))&&
+    tail.at(-1).t>=tap+125&&normal(tail.at(-1))>=normal(tail[0])*.92))return invalid('motion');
+ const value=Math.max(0,n-1.8*noise);
  const power=Math.min(sat((value-.80)/(MAX_STRENGTH-.80)),sat((rise-53)/100));
  return {value,rise,power,reason:power?'ok':'weak'}
 }

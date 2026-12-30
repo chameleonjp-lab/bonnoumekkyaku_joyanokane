@@ -116,3 +116,48 @@ test('each name has a single show and shatter interval before the next name',()=
   }
  }
 });
+function runGrid(impact){
+ const stats={};
+ function check(label,accepted){
+   const row=stats[label]??=[0,0];row[0]++;if(accepted)row[1]++
+ }
+ for(const step of [8,16,20,33])for(const bias of [-9.81,0,9.81])for(const sign of [-1,1]){
+  function read(fn){
+   const data=[];
+   for(let t=-Math.floor(370/step)*step;t<=151;t+=step){
+    let [x,z]=fn(t);data.push({t:t+1000,x,y:0,z:bias+sign*z,type:bias?'accelerationIncludingGravity':'acceleration'})
+   }
+   return impact(data,1000)
+  }
+  for(const offset of [-step,0,step])for(const recoil of [0,4,8])for(const lateral of [0,10]){
+   const m=read(t=>{
+    const d=t-offset;
+    if(!d)return [1,6];
+    if(d<0)return [.12*Math.sin(t),.1*Math.cos(t)];
+    return [lateral*Math.exp(-(d-step)/60),-recoil*Math.exp(-(d-step)/95)]
+   })
+   check('tap',m.power===1)
+  }
+  for(const hz of [2,4,6,9,12])for(const a of [2,5,9])for(let phase=0;phase<12;phase++){
+   const wave=t=>a*Math.sin(t*hz*.002*Math.PI+phase*Math.PI/6);
+   check('shake',read(t=>[0,wave(t)]).power===0);
+   check('shakeWithTap',read(t=>[wave(t),t===0?6:0]).power===0)
+  }
+  for(const length of [80,120,180,240])for(const start of [-60,-20,0]){
+   check('swing',read(t=>[0,t<start||t>start+length?0:7*Math.sin(Math.PI*(t-start)/length)]).power===0)
+  }
+ }
+ return stats
+}
+test('short strikes with one-handed recoil vs swings and sustained shakes',()=>{
+ for(const [kind,[total,pass]] of Object.entries(runGrid(impact)))assert.equal(pass,total,kind)
+})
+test('recoil does not boost a soft strike; no score for a broken pre-contact stream',()=>{
+ const pulse=trace(2).map(s=>({...s,x:s.t===1016?11:0}));
+ assert.equal(impact(pulse,1000).power,impact(trace(2),1000).power);
+ assert.equal(impact(pulse.filter(s=>s.t<940||s.t>=1000),1000).reason,'missing');
+ const two=trace(6).map(s=>({...s,z:s.t===1016?5:s.t===1032?-7:s.z}));
+ assert.equal(impact(two,1000).power,1);
+ const repeated=trace(6).map(s=>({...s,z:s.t===1032?-6:s.t===1064?6:s.z}));
+ assert.equal(impact(repeated,1000).reason,'motion')
+})
