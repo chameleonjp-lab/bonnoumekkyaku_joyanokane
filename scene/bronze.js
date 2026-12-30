@@ -1,4 +1,4 @@
-import {Forge,V,tau,sin,cos,exp,min,max,abs,hypot,pow,noise,grain,lit,tint,clamp,blend,profile,forward,up} from './forge.js';
+import {Forge,V,tau,sin,cos,exp,min,max,abs,hypot,pow,noise,grain,lit,tint,clamp,blend,profile,forward,up} from './forge.js?v=4';
 import {Quaternion} from '../lib/three.module.min.js';
 export const strikePoint=V(0,393,535);
 const shape=[[0,508],[5,517],[11,520],[22,519],[56,498],[66,485],[75,481],[105,478],[140,473],[280,464],[425,455],[760,438],[884,428],[908,425],[972,407],[1030,382],[1080,351],[1130,307],[1178,250],[1225,178],[1260,148],[1292,126],[1300,104]];

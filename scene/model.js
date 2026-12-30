@@ -1,9 +1,9 @@
 import * as T from '../lib/three.module.min.js';
-import {V,pulse,sin,cos,clamp} from './forge.js';
-import {makeTemple,moon,lamps} from './temple.js';
-import {makeBell,strikePoint} from './bronze.js';
-import {makeBeam,makeKnot,slings} from './beam.js';
-import {makeGrip} from './hands.js';
+import {V,pulse,sin,cos,clamp} from './forge.js?v=4';
+import {makeTemple,moon,lamps} from './temple.js?v=4';
+import {makeBell,strikePoint} from './bronze.js?v=4';
+import {makeBeam,makeKnot,slings} from './beam.js?v=4';
+import {makeGrip} from './hands.js?v=4';
 import {SoftwareRenderer} from './cpu.js';
 export function assemble(){
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(42,.46,10,64000);
@@ -13,16 +13,33 @@ export function assemble(){
  bell.userData.fixed=temple.userData.fixed=true;
  scene.add(temple,bell,swing,...hangers.map(item=>item.mesh));
  const tmp=V(),delta=V(),offset=V();
+ // The two sling pairs are fixed to the roof. Solve the two vertical
+ // constraints for log height and pitch, keeping the requested draw and yaw.
+ function lift(i){
+   const {b,end,ray}=hangers[i];
+   const q=tmp.copy(b).applyQuaternion(swing.quaternion).add(swing.position);
+   const dx=q.x-end.x,dz=q.z-end.z;
+   return end.y-Math.sqrt(Math.max(0,ray.lengthSq()-dx*dx-dz*dz))-q.y
+ }
  let side=460;
  function pose(travel,light=0,vibration=0){
    const k=travel/915;
-   const x=travel*.09+(side-82.35)*k*k;
-   const y=1680-Math.sqrt(Math.max(0,1680*1680-travel*travel-x*x));
+   const x=travel*.09+(side-82.35)*k*k*k;
+   let y=0;
    // Pivot the near end towards the right shoulder. The knot and both grips
    // follow the same transform, including between successive taps.
-   const bend=clamp((k-.106)/.894);
-   swing.rotation.set(.131*bend,.392*bend*bend,0,'YXZ');
-   swing.position.set(x,y,travel).add(strikePoint).sub(offset.copy(strikePoint).applyQuaternion(swing.quaternion));
+   const u=clamp((k-.106)/.894),bend=u*u*(2-u);
+   const elbow=clamp((travel-96)/436);
+   grip.flex(elbow*elbow*(3-2*elbow));
+   let pitch=.131*bend;
+   for(let j=0;j<5;j++){
+     swing.rotation.set(pitch,.392*bend*bend,0,'YXZ');
+     swing.position.set(x,y,travel).add(strikePoint).sub(offset.copy(strikePoint).applyQuaternion(swing.quaternion));
+     if(j===4)break;
+     const far=(lift(0)+lift(1))*.5,near=(lift(2)+lift(3))*.5;
+     const change=(far-near)/1630;
+     y+=far+230*change;pitch+=change
+   }
    // Swing about the crown and flex the mouth in the perpendicular mode.
    bell.rotation.z=vibration*.014;
    bell.position.set(1475*sin(bell.rotation.z),0,0);

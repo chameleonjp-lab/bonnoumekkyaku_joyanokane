@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#070c15">
 <title>除夜の鐘 ― 煩悩滅却</title>
 <meta name="description" content="一打で百八の煩悩をいくつ祓えるか。タイミングとタップの衝撃で鐘を鳴らす、一打勝負の除夜の鐘。">
-<link rel="preload" href="./type/joya-brush.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./style.css">
+<link rel="preload" href="./type/joya-brush.woff2?v=4" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./style.css?v=4">
 </head>
 <body>
 <main id="game" aria-label="煩悩滅却　除夜の鐘">
@@ -18,6 +18,7 @@
  <div id="hud" hidden>
    <div class="stat"><span id="caption">最高記録</span><span class="nums"><strong id="number">―</strong> <small>/ 108</small></span></div>
    <div class="controls">
+    <button id="repairAudio" hidden>音を復帰</button>
     <button id="audio" class="icon" aria-label="音を消す"><i class="cone"></i><i class="waves"></i></button>
     <button id="help" class="icon" aria-label="遊び方">?</button>
     <button id="pause" class="icon" aria-label="一時停止" hidden><i></i><i></i></button>
@@ -43,6 +44,7 @@
  </button>
  <section id="chain" hidden>
    <div id="powerRow"><span id="rank"></span><div id="steps"></div></div>
+   <div id="seals" aria-hidden="true" hidden><b hidden>煩</b><b hidden>悩</b><b hidden>滅</b><b hidden>却</b><span hidden>精進が足りない</span></div>
    <div class="blast">
     <p id="verdict"></p><p id="currentName"></p>
     <button class="link" id="skip">結果を見る 〉</button>
@@ -51,15 +53,24 @@
  <section id="result" hidden aria-labelledby="resultTitle">
   <header id="scoreBox">
     <p class="kicker"><i></i><span id="resultTitle">一打の結果</span><i></i></p>
-    <h2 id="final"></h2>
+    <h2 id="final"><span>滅却</span><strong id="purged"></strong><small> / 108</small></h2>
+    <div class="meter" aria-hidden="true"><i id="fill"></i></div>
     <div id="stats"><div><small>タイミング</small><span id="accuracy"></span></div><div><small>一打の強さ</small><span id="force"></span></div></div>
     <p id="feedback"></p>
+    <button id="copyScore" class="ghost">スコアをコピー</button>
   </header>
+  <p class="kicker" id="detailsTitle"><i></i>煩悩の内訳<i></i></p>
   <div class="resultNav">
-   <button id="leftTab" aria-selected="true"></button><button id="goneTab" aria-selected="false"></button>
+    <button id="leftTab" aria-controls="breakdown" aria-expanded="false"><span>残留個数</span><strong id="leftCount"></strong></button>
+    <button id="goneTab" aria-controls="breakdown" aria-expanded="false"><span>滅却個数</span><strong id="goneCount"></strong></button>
   </div>
-  <div id="list" tabindex="0" aria-label="煩悩の一覧"></div>
-  <div class="copyRow"><button class="ghost" id="copy">結果とAIへの質問をコピー</button><button id="viewText" class="link">本文</button></div><footer><button id="top" class="ghost">題名に戻る</button><button class="lacquer" id="replay"><span>再挑戦</span></button></footer>
+  <div id="breakdown" hidden>
+    <div id="list" tabindex="0" aria-label="煩悩の一覧"></div>
+    <p id="questionHint"></p>
+    <div class="copyRow"><button class="ghost" id="copy"></button><button id="viewText" class="link">本文を見る</button></div>
+    <button id="back" class="ghost">結果に戻る</button>
+  </div>
+  <footer id="scoreActions"><button id="top" class="ghost">題名に戻る</button><button class="lacquer" id="replay"><span>再挑戦</span></button></footer>
  </section>
  <dialog id="modal" aria-labelledby="dialogTitle">
   <div class="inside">
@@ -70,6 +81,6 @@
  </dialog>
  <p id="read" aria-live="polite" class="sr"></p>
 </main>
-<script type="module" src="./game/game.js"></script>
+<script type="module" src="./game/game.js?v=4"></script>
 </body>
 </html>

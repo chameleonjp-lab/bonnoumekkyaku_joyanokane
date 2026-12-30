@@ -64,10 +64,14 @@ export function timing(diff){
 export function score(diff,measurement,practice=false){
  const d=Math.abs(diff),accuracy=timing(diff);
  if(!practice&&measurement?.reason==='missing')return {invalid:true};
- const power=practice?null:measurement.power;
- const raw=accuracy*(10+98*Math.pow(sat(power||0),1.48));
- const count=raw>0?Math.max(1,Math.min(108,Math.floor(raw+1e-9))):0;
- const grade=count===0?'miss':d<=16&&power>=.56?'perfect':'near';
+ const power=practice?null:sat(measurement.power||0);
+ const p=power||0;
+ // Outside the timing zone the tap alone is worth up to ten. Blend it out
+ // towards the centre, so moving closer can never cost a point.
+ const raw=accuracy*(10+98*Math.pow(p,1.48))+10*p*(1-accuracy)**3;
+ const complete=!practice&&measurement.reason==='ok'&&d<=5&&p===1;
+ const count=complete?GOAL:raw>0?Math.max(1,Math.min(GOAL-1,Math.floor(raw+1e-9))):0;
+ const grade=count===0?'miss':d<=16&&p>=.56?'perfect':'near';
  return {practice,diff,accuracy,power,reason:practice?'practice':measurement.reason,count,grade,level:stageFor(count)}
 }
 export class Attempt{
@@ -107,8 +111,14 @@ export function effectAge(previous,gap,plan,done){
  const t=previous+Math.max(0,Math.min(250,gap));
  return current?Math.min(t,current.end+33):t
 }
+export function pullAt(elapsed){
+ return 96+(DRAW-96)*(.5-.5*Math.cos(Math.PI*sat(elapsed/PULL)))
+}
 export function swingAt(age){
- if(age<CONTACT)return DRAW*Math.cos(Math.PI*.5*Math.max(age,0)/CONTACT);
+ if(age<CONTACT){
+  const t=sat(age/CONTACT);
+  return DRAW*(1-t*t*(1.98-.98*t))
+ }
  const t=(age-CONTACT)/1000;
  return 96*(1-Math.exp(-t*4.5)*Math.cos(t*10.33))
 }
@@ -130,19 +140,36 @@ export function shuffle(words, random=Math.random){
 }
 export function timingLabel(d){
  if(d==null)return '時間切れ';
- const q=Math.round(Math.abs(d));
+ const ms=Math.abs(d);
+ const q=ms>5&&ms<6?Math.ceil(ms*10)/10:Math.round(ms);
  return q===0?'ぴったり':q+'ミリ秒'+(d<0?'早い':'遅い')
 }
 export function strengthLabel(r){
- return r.power==null?'計測なし':r.reason==='motion'?'揺れを除外':Math.round(r.power*100)+' / 100'
+ if(r.power==null)return '計測なし';
+ if(r.reason==='motion')return '揺れを除外';
+ const n=r.power===1?100:Math.min(99,Math.max(r.power>0?1:0,Math.round(r.power*100)));
+ return n+' / 100'
 }
-export function resultText({result:r,order}){
- const left=order.slice(r.count);
- return ['除夜の鐘　煩悩滅却'+(r.practice?'（練習）':''),
-  '滅却 '+r.count+' / 108　残留 '+left.length,
-  'タイミング '+timingLabel(r.diff)+'　一打の強さ '+strengthLabel(r),'',
-  '消せなかった煩悩（'+left.length+'個）',
-  ...(left.length?left.map((w,i)=>(i+1)+'. '+w.title):['なし。完全滅却！']),'',
-  left.length?'このゲームで消せなかった上の煩悩を抱えている人は、どんな人物でしょうか。性格を決めつけず、長所やつまずきやすい場面を日常の例とともに、やさしく解説してください。':'このゲームで108個の煩悩をすべて消した人は、どんな人物でしょうか。遊びとして、想像を交えて楽しく解説してください。'
- ].join('\n')
+export function resultWords({result,order},side){
+ return side==='gone'?order.slice(0,result.count):order.slice(result.count)
+}
+export function resultText(run,side='left'){
+ const r=run.result;
+ const lines=['除夜の鐘　煩悩滅却'+(r.practice?'（練習）':''),
+  '滅却 '+r.count+' / 108　残留 '+(GOAL-r.count),
+  'タイミング '+timingLabel(r.diff)+'　一打の強さ '+strengthLabel(r)];
+ if(side==='score')return lines.join('\n');
+ const items=resultWords(run,side),gone=side==='gone';
+ let question;
+ if(gone){
+   question=items.length?
+    '上に挙げた煩悩がすべて消えたら、どんな人になるでしょうか。考え方や人との接し方、日常の行動がどう変わるか、具体例を交えてやさしく解説してください。':
+    '今回は煩悩が一つも消えませんでした。もし一つ手放せたら、どんな変化がありそうですか。身近な例を一つ挙げて、やさしく解説してください。'
+ }else{
+   question=items.length?
+    'このゲームで消せなかった上の煩悩を抱えている人は、どんな人物でしょうか。性格を決めつけず、長所やつまずきやすい場面を日常の例とともに、やさしく解説してください。':
+    'このゲームで煩悩をすべて消した人は、どんな人物でしょうか。遊びとして、想像を交えて楽しく解説してください。'
+ }
+ return [...lines,'',(gone?'滅却した煩悩':'消せなかった煩悩')+'（'+items.length+'個）',
+  ...(items.length?items.map((w,i)=>(i+1)+'. '+w.title):['なし']),'',question].join('\n')
 }

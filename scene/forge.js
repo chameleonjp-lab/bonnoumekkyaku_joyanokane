@@ -88,28 +88,49 @@ export function surfaceMaterial(name=''){
        C*=1.-exp(-.0023*kd*kd)*(.31+.32*sin(kd*1.46));
      }else C*=.89+.11*sin(turn*222.+loc.z*1.46)+.1*check;
    }else if(kind==3){
-     if(C.r<.22){
-       float fold=sin(.066*loc.y+.035*abs(loc.x)+sin(loc.z*.062));
-       C*=.91+.14*fold+.073*sin(loc.y*3.4)*cos(loc.x*3.4);
+     if(abs(loc.x)>54.&&C.r<.27){
+       float hem=sin(.049*loc.y+.033*abs(loc.x)+sin(loc.z*.049));
+       float yarn=sin((loc.y+loc.z)*3.24)*cos(loc.x*3.3+loc.y*.53);
+       C*=.94+.092*hem+.074*yarn+.076*g;
      }else if(length(loc.xz)<17.){
        C*=.92+.11*sin(atan(loc.x,loc.z)*44.+loc.y*2.4);
      }else{
-       float s=smoothstep(5.,37.,loc.z)*(1.-smoothstep(45.,83.,abs(loc.x)));
-       float crease=cos(loc.x*1.4+.52*sin(loc.y*.28)+.04*loc.y);
-       C*=.98+.062*s*sin(loc.y*.51)-.13*s*pow(max(0.,crease),6.)*exp(-.07*abs(loc.x+12.));
-       float fine=cos(loc.x*.88+sin(.36*loc.y)+sin(loc.z*.23));
-       float palm=smoothstep(29.,53.,abs(loc.x))*(1.-smoothstep(79.,115.,abs(loc.x)));
-       C*=1.-.11*palm*pow(max(fine,0.),9.)*smoothstep(-.25,.45,sin(loc.x*.223));
-       float joint=exp(-abs(loc.x-18.)*.113)*smoothstep(-184.,-134.,-abs(loc.y+125.)*1.7);
-       float folds=cos(.994*loc.x+sin(.52*loc.y)+.6*cos(.34*loc.z));
-       C*=1.-.22*joint*pow(max(0.,folds),7.)*smoothstep(12.,22.,loc.z);
-       C+=vec3(.018,.025,.026)*smoothstep(.22,.77,C.r);
+       // Use local distances so a crease follows the hand and not the camera.
+       float side=loc.y < -63.? -1.:1.;
+       float x=side*loc.x-loc.z*(side>0.?.083:.164);
+       float y=loc.y+(side>0.?0.:125.);
+       float front=smoothstep(14.,25.,loc.z);
+       float arc=sin(.319*y+.07*x);
+       float joint=exp(-abs(x+18.+1.7*arc)*.163)+.51*exp(-abs(x-8.-1.4*arc)*.31);
+       float fold=cos(2.85*x+.93*sin(.55*y)+arc*1.4+.76*cos(.41*loc.z)+.45*side);
+       float trim=front*(1.-smoothstep(37.,42.,loc.z));
+       C*=1.-trim*joint*pow(max(0.,fold),6.)*.16;
+       float tendon=cos(1.66*x+.019*y*y+.91*sin(.26*y)+.62*sin(.35*loc.z));
+       float wrist=exp(-abs(x-65.)*.084);
+       C*=1.-.17*wrist*pow(max(0.,tendon),8.);
+       C+=vec3(.008,.009,.009)*smoothstep(.25,.65,C.r);
      }
    }else if(kind==4){
-     if(C.r>1.24*C.b&&C.r<.64){
-       float cut=pos.y < -1090. ? pos.z : pos.x+pos.z;
-       float timber=sin(cut*.28+1.71*sin(pos.y*.009+(pos.x-pos.z)*.023)+sin(cut*.093)*1.3);
-       C*=.89+.1*timber+.17*random3(floor(vec3(pos.x*.49,pos.y*.022,pos.z*.36)));
+     if(C.r>1.24*C.b&&C.r<.72){
+       bool floorboard=abs(pos.y+1095.)<3.;
+       float cut=floorboard?pos.z:pos.x+pos.z;
+       float timber=sin(cut*.32+1.71*sin(pos.y*.009+(pos.x-pos.z)*.023)+sin(cut*.093)*1.3);
+       C*=.87+.09*timber+.19*random3(floor(vec3(pos.x*.49,pos.y*.022,pos.z*.36)));
+       if(floorboard){
+         float rough=random3(floor(vec3(pos.x*.179,pos.z*.39,pos.z*.049)));
+         float path=(abs(pos.x)-475.+51.*sin(pos.z*.01))/(143.+109.*rough);
+         float wet=(.09+.36*rough*rough)*exp(-path*path);
+         C+=wet*vec3(.98,.64,.27);
+         C+=vec3(.081,.067,.066)*smoothstep(.91,1.,timber)*rough;
+         C*=1.-.31*exp(-abs(pos.x)*.005);
+       }else{
+         float beam=length(vec2(abs(pos.x)-528.,pos.y-803.));
+         C+=vec3(.35,.125,.015)*exp(-beam*.0021)*(.72+.26*timber);
+       }
+     }
+     if(pos.z< -8300.&&C.b>C.r*1.2){
+       float haze=sin(pos.x*.003+pos.y*.008)*sin(pos.y*.004+sin(pos.x*.001));
+       C*=.97+.064*haze+.07*random3(floor(pos*.01));
      }
    }else{
      C*=.92+.12*sin(1.38*loc.x-.72*loc.y+.64*loc.z+2.*sin(loc.y*.18));
