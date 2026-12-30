@@ -280,9 +280,10 @@ h1{font-size:min(14.8cqw,8.35cqh)}
 #scoreFace.complete{box-shadow:0 4px 27px #9f3e1673;background:#49110b;padding:10cqw 4.3cqw 8.3cqw;text-shadow:0 2px 5px #310300;color:#fff2c0}
 .complete #resultTitle{font:600 5.3cqw/1.42 var(--serif);color:#fff1b0;letter-spacing:.15em;max-width:74%;text-wrap:balance}
 .local .complete #resultTitle{letter-spacing:0;font-size:5cqw}
-.complete #final{margin:1.05cqh 0 1.65cqh;gap:1.6cqw;display:grid;grid-template-columns:minmax(0,1fr) 28cqw minmax(0,1fr);align-items:center;text-shadow:0 1px 6px #480000}
-.complete #final strong{font-size:min(19.5cqw,12.3cqh);filter:drop-shadow(0 2px 3px #380601) drop-shadow(0 0 8px #df7f1799);text-shadow:none}
-.complete #final span{font-size:5.5cqw;color:#ffe6a3;white-space:normal;text-wrap:balance;hyphens:none;word-break:keep-all}
+.complete #final{margin:1.05cqh 0 1.65cqh;gap:1.6cqw;display:grid;grid-template-columns:minmax(0,1fr) 31cqw minmax(0,1fr);align-items:center;text-shadow:0 1px 6px #480000}
+.complete #final #purged{font-size:14cqw;letter-spacing:0;background:none;-webkit-text-fill-color:currentColor}
+.complete #final #perfectDigits{display:block;width:100%;height:auto;align-self:center;pointer-events:none}
+.complete #final span{font-size:5.25cqw;color:#ffe6a3;white-space:normal;text-wrap:balance;hyphens:none;word-break:keep-all}
 .complete #final small{white-space:nowrap}
 .local .complete #final span{font-size:4.12cqw}
 :lang(vi) .complete #final span{font-size:3.96cqw}
@@ -359,6 +360,6 @@ h1{font-size:min(14.8cqw,8.35cqh)}
 :lang(ru) #imageButton{hyphens:none}
 @container(max-height:700px){
  .complete#scoreFace{padding:8.75cqw 3.7cqw 6.8cqw}
- .complete #final{gap:1.15cqw;grid-template-columns:minmax(0,1fr) 26.5cqw minmax(0,1fr)}
+ .complete #final{gap:1.15cqw;grid-template-columns:minmax(0,1fr) 31cqw minmax(0,1fr)}
  .complete #feedback{font-size:clamp(12px,3.3cqw,16px);line-height:1.35}
 }
