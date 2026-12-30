@@ -8,15 +8,19 @@ const fixtures=[
  ['Android-in-app-size',chromium,2,5,[[360,614],[412,700],[320,520]]]
 ];
 const locales=['ja','en','es','pt-BR','zh-Hans','fr','de','ko','ru','it','zh-Hant','id','tr','vi','th'];
-function enlarge(dialog){
- const scale=1.4;
+function enlarge({dialog,scale}){
+ // Measure from the original type, never compound successive scale settings.
  // Simulate per-text enlargement after layout, independently of viewport zoom.
  const outer=document.getElementById(dialog?'shareBox':'result');
  if(dialog)document.getElementById('shareFile').hidden=false;
+ for(const el of outer.querySelectorAll('[data-original-size]'))el.style.fontSize=el.dataset.originalSize;
  const nodes=[...outer.querySelectorAll('*')].filter(el=>
   (el.getClientRects().length||el.id==='purged')&&[...el.childNodes].some(n=>n.nodeType===3&&n.data.trim()));
  const before=nodes.map(el=>parseFloat(getComputedStyle(el).fontSize));
- nodes.forEach((el,i)=>el.style.fontSize=before[i]*scale+'px');
+ nodes.forEach((el,i)=>{
+  if(!('originalSize' in el.dataset))el.dataset.originalSize=el.style.fontSize;
+  el.style.fontSize=before[i]*scale+'px'
+ });
 }
 function inspect(which){
  const dialog=which===true,fallback=which==='fallback';
@@ -25,6 +29,14 @@ function inspect(which){
  const box=outer.getBoundingClientRect();
  if(outer.scrollWidth>outer.clientWidth+1)errors.push('side-scroll');
  const textAreas=[];
+ const row=dialog?by('postX'):by('replay');
+ const tail=row.getBoundingClientRect();
+ if(!tail.width||tail.bottom-box.top+outer.scrollTop>outer.scrollHeight+2)errors.push('last control');
+ if(!dialog){
+  const r=by('final').getBoundingClientRect();
+  if(r.top+outer.scrollTop<box.top-1)errors.push('score above scrollable area');
+  if(by('goneCount').textContent.indexOf('108')<0)errors.push('count label');
+ }else if(!outer.open||!outer.querySelector('img')?.complete)errors.push('preview not ready');
  const walker=document.createTreeWalker(outer,NodeFilter.SHOW_TEXT);
  for(let node;node=walker.nextNode();){
   const el=node.parentElement;
@@ -121,7 +133,7 @@ const server=http.createServer((req,res)=>{
 async function main(){
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const base='http://127.0.0.1:'+server.address().port;
- let failures=0,views=0,images=0,large=0;
+ let failures=0,views=0,images=0,large=0,flows=0,unavailable=0;
  for(const [name,engine,dpr,diff,sizes] of fixtures){
   const browser=await engine.launch({headless:true,...(engine===chromium?{args:['--disable-webgl']}:{} )});
   try{
@@ -163,15 +175,57 @@ async function main(){
       problems.push(...(await page.evaluate(inspect,true)).map(s=>w+':dialog:'+s));
       await page.evaluate(()=>document.getElementById('closeShare').click());views++
      }
-     // The last viewport is used for the enlarged score, its fallback and share sheet.
-     await page.evaluate(enlarge,false);
-     problems.push(...(await page.evaluate(inspect,false)).map(s=>'140%:'+s));
-     await page.evaluate(()=>{document.getElementById('perfectDigits').hidden=true;document.getElementById('purged').hidden=false});
-     problems.push(...(await page.evaluate(inspect,'fallback')).map(s=>'fallback:'+s));
-     await page.evaluate(()=>document.getElementById('imageButton').click());
-     await page.evaluate(enlarge,true);
-     problems.push(...(await page.evaluate(inspect,true)).map(s=>'140%:dialog:'+s));
-     large++;
+     // Exercise the detail round trip, then the share path when the native
+     // share sheet is unavailable. No external URL is followed.
+     const flow=await page.evaluate(async()=>{
+      const by=id=>document.getElementById(id);
+      const img=by('picture').querySelector('img');
+      const src=img.src;
+      by('goneTab').click();
+      const n=by('list').querySelectorAll('details').length;
+      by('back').click();by('leftTab').click();
+      const empty=!!by('empty');
+      by('back').click();
+      Object.defineProperty(navigator,'canShare',{value:()=>false,configurable:true});
+      by('share').click();
+      await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+      const url=new URL(by('postX').href);
+      const ok=by('shareBox').open&&history.state?.joya?.result?.count===108&&
+       url.searchParams.get('url')==='https://chameleonjp.com/bonnoumekkyaku_joyanokane/'&&
+       by('saveScore').href===src&&by('picture').querySelector('img')?.src===src&&n===108&&empty;
+      by('closeShare').click();
+      return ok
+     });
+     if(!flow)problems.push('breakdown or manual share');else flows++;
+     for(const scale of [1.4,2]){
+      const key=Math.round(scale*100)+'%:';
+      await page.evaluate(()=>{
+       document.getElementById('perfectDigits').hidden=false;document.getElementById('purged').hidden=true;
+       document.getElementById('game').style.cssText+=';--top:59px;--base:34px';
+       document.getElementById('result').scrollTop=0
+      });
+      await page.evaluate(enlarge,{dialog:false,scale});
+      problems.push(...(await page.evaluate(inspect,false)).map(s=>key+s));
+      await page.evaluate(()=>{document.getElementById('perfectDigits').hidden=true;document.getElementById('purged').hidden=false});
+      problems.push(...(await page.evaluate(inspect,'fallback')).map(s=>key+'fallback:'+s));
+      await page.evaluate(()=>document.getElementById('imageButton').click());
+      await page.evaluate(enlarge,{dialog:true,scale});
+      problems.push(...(await page.evaluate(inspect,true)).map(s=>key+'dialog:'+s));
+      await page.evaluate(()=>document.getElementById('closeShare').click());
+      large++
+     }
+     if(lang==='ja'){
+      // Genuine failure of the optional canvas, without changing any other canvas.
+      await page.addInitScript(()=>{
+       const get=HTMLCanvasElement.prototype.getContext;
+       HTMLCanvasElement.prototype.getContext=function(...a){return this.id==='perfectDigits'?null:get.call(this,...a)}
+      });
+      await page.reload();
+      await page.waitForSelector('#picture img',{state:'attached',timeout:12000});
+      if(!await page.evaluate(()=>document.getElementById('perfectDigits').hidden))problems.push('missing canvas still visible');
+      await page.evaluate(enlarge,{dialog:false,scale:2});
+      problems.push(...(await page.evaluate(inspect,'fallback')).map(s=>'context loss:'+s));unavailable++
+     }
     }catch(e){problems.push(e.message.slice(0,120))}
     finally{await page.close()}
     console.log(name,lang,problems.length?'FAIL '+problems.join(' | ').slice(0,550):'PASS');
@@ -179,7 +233,7 @@ async function main(){
    }
   }finally{await browser.close()}
  }
- console.log({failures,views,images,large});
- if(failures||images!==45||views!==135||large!==45)process.exitCode=1
+ console.log({failures,views,images,large,flows,unavailable});
+ if(failures||images!==45||views!==135||large!==90||flows!==45||unavailable!==3)process.exitCode=1
 }
 main().finally(()=>server.close()).catch(e=>{console.error(e);process.exitCode=1})
