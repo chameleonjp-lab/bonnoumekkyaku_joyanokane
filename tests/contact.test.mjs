@@ -25,9 +25,10 @@ test('true metric scene and finite vertices without texture inputs',()=>{
  });
  assert.ok(tris>100000&&tris<610000);console.log({triangles:tris,dimensions:size.toArray()});
 });
-test('no pictures or texture assets in distribution or runtime loaders',()=>{
+test('only the share preview may be an image, never a runtime asset',()=>{
  const dir=new URL('../dist/',import.meta.url);
  for(let name of readdirSync(dir,{recursive:true})){
+  if(name==='share/joya-bell.jpg')continue;
   assert.doesNotMatch(name,/\.(?:webp|png|jpeg|jpg|gif|avif|svg|ktx|bmp|hdr)$/i);
   if(name.startsWith('lib/')||!name.match(/\.(?:js|html|css)$/))continue;
   assert.doesNotMatch(readFileSync(new URL(name,dir),'utf8'),/new Image\(|\bdrawImage\(|<img|<svg|data:image|TextureLoader|CanvasTexture|ImageBitmap|background-image/);

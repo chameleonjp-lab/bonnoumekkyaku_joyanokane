@@ -1,6 +1,6 @@
 import {rng,clamp,mix,cos,sin,tau,exp,pow,abs,min,max} from '../scene/forge.js?v=4'
 import {wordShape,inscription} from './ink.js?v=4'
-import {stageFor} from '../game/core.js?v=4'
+import {stageFor} from '../game/core.js?v=5'
 export const levels=[
  {rays:0,sparks:0},
  {rays:10,sparks:30},                      // glints
