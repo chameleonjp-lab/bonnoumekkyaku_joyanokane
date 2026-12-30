@@ -1,4 +1,4 @@
-import ja from '../lang/ja.js?v=7';
+import ja from '../lang/ja.js?v=11';
 import original from '../data/words.js?v=6';
 
 export const languages={
