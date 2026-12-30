@@ -1,3 +1,4 @@
+import {createCounter} from './starts.js?v=8'
 import {Awakening,fallPose,paintEnding,IMPACT,END} from '../effects/awakening.js?v=7'
 import {heading} from '../effects/brush.js?v=7'
 import {motto} from '../type/peace.js?v=7'
@@ -5,7 +6,7 @@ import {MotionSession} from './motion.js?v=7'
 import {languages,storageKey,chooseLocale,withNumber as num,loadLocale,applyLocale} from './language.js?v=7'
 import {isComplete,decorateFace} from './honor.js?v=7'
 import {ScoreImage} from './card.js?v=7'
-import {publicURL,postFor,snapshot,restoreRun,sendScore,sharePayload} from './share.js?v=7'
+import {publicURL,postFor,snapshot,restoreRun,sendScore,sharePayload} from './share.js?v=8'
 import {Attempt,CONTACT,PULL,pullAt,PASS,gauge,epochTime,targetAfter,schedule,swingAt,effectAge,shuffle,timingLabel,strengthLabel,impactNote,resultText,resultWords,impact} from './core.js?v=7'
 import {Effects} from '../effects/effects.js?v=7'
 import {mount} from '../scene/model.js?v=7'
@@ -13,6 +14,7 @@ import {Finale} from './finale.js'
 import {BellAudio} from '../sfx/audio.js?v=7'
 let words,ui,language,sharePost='',sharing=false,musicEnabled=true;
 const card=new ScoreImage();
+const recordPull=createCounter();
 const $=id=>document.getElementById(id);
 const show=(id,on)=>$(id).hidden=!on;
 const put=(id,value)=>$(id).textContent=value;
@@ -173,6 +175,7 @@ function action(e){
  if(phase==='ready'&&attempt.pull(t)){
    scene('aim');audio.unlock();attempt.armed=false;
    counter('',ui.wait);
+   recordPull(attempt,e);
  }else if(phase==='aim'&&attempt.strike(t)){
    audio.recover(true);scene('swing');$('needle').style.left=attempt.lock.cursor*100+'%';
    counter('','')
@@ -551,6 +554,13 @@ $('language').onchange=async e=>{
  try{
    await setLocale(picker.value);
    try{localStorage.setItem(storageKey,language)}catch{}
+   try{
+    const link=new URL(location.href);
+    if(link.searchParams.has('lang')){
+     link.searchParams.set('lang',language);
+     history.replaceState(history.state,'',link)
+    }
+   }catch{}
    hero()
  }catch{
    picker.value=language;
@@ -564,7 +574,8 @@ async function boot(){
   }
   let saved;
   try{saved=localStorage.getItem(storageKey)}catch{}
-  const pref=chooseLocale([saved,...(navigator.languages||[navigator.language])]);
+  const requested=new URLSearchParams(location.search).get('lang');
+  const pref=chooseLocale([requested,saved,...(navigator.languages||[navigator.language])]);
   await setLocale(pref).catch(()=>setLocale('ja'));
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   world=mount($('stage'));fx.lite=world.cpu;resize();muteUI();
