@@ -1,5 +1,5 @@
 import {isComplete} from './honor.js?v=7';
-export const publicURL='https://chameleonjp-lab.github.io/bonnoumekkyaku_joyanokane/';
+export const publicURL='https://chameleonjp.com/bonnoumekkyaku_joyanokane/';
 export const hashtag='#煩悩滅却の一打_除夜の鐘';
 
 // Same copy for the share sheet, clipboard and X composer. No motion readings.
