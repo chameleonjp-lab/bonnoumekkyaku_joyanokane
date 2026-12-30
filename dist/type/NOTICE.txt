@@ -1,0 +1,8 @@
+JoyaBrush — derived font, SIL Open Font License 1.1 (see OFL.txt)
+Copyright 2021 The Yuji Project Authors (https://github.com/Kinutafontfactory/Yuji).
+Original typeface: Yuji Boku 3.002, calligraphy by Yuji Kataoka.
+Source: https://fonts.gstatic.com/s/yujiboku/v9/P5sAzZybeNzXsA9xj1FkjQ.ttf
+License: https://github.com/google/fonts/blob/main/ofl/yujiboku/OFL.txt
+Prepared for 煩悩滅却　除夜の鐘: subset, internal family renamed, typographic
+tables reduced, and the missing glyph U+60DB (惛) constructed from the
+left radical of 愧 and a fitted 昏. This is an independent adaptation.
