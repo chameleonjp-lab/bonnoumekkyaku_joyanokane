@@ -1,6 +1,6 @@
 // Split actual Yuji Boku outlines into irregular vector fragments. See type/OFL.txt.
 import outlines from '../type/outlines.js'
-import {rng,clamp,tau,sin,cos,min} from '../scene/forge.js'
+import {rng,clamp,tau,sin,cos,min} from '../scene/forge.js?v=4'
 const cache=new Map(),shapes=new Map();
 function clip(poly,a,b){
  let old=poly[poly.length-1],out=[];

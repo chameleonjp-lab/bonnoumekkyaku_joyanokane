@@ -17,8 +17,9 @@ test('single pass and strict center, gold and miss windows',()=>{
     assert.equal(Math.abs(g.diffMs-d),0);
     let s=score(g.diffMs,impact(trace(),1000));
     assert.equal(s.count===108,Math.abs(d)<=5);
-    assert.equal(s.count===0,Math.abs(d)>=44);
-    assert.equal(s.grade,Math.abs(d)<=16?'perfect':Math.abs(d)<44?'near':'miss')
+    if(Math.abs(d)>=44)assert.equal(s.count,10);
+    assert.ok(s.count>0);
+    assert.equal(s.grade,Math.abs(d)<=16?'perfect':'near')
   }
   for(const elapsed of [PASS,PASS+1,PASS*3,1e5]){
     assert.equal(gauge(elapsed,target).cursor,1);

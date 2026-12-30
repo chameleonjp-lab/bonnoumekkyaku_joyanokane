@@ -2,6 +2,7 @@
 // except performance.now() use the context's own clock, in seconds.
 const FILES = ['perfect'];
 const WAIT = 5500;
+const CUES = ['taiko','orin','koto','matsuri'];
 
 async function bounded(work, ms) {
   let timer;
@@ -37,7 +38,46 @@ export class BellAudio {
     this.last = { hit: -Infinity };
     this.epoch = 0;
     this.lastStart = -Infinity;
+    this.recovery=0;
+    this.effects = new Map();
     this.preload();
+  }
+
+  // Secondary sounds load independently. They never hold up a bell strike.
+  loadCues() {
+    const ctx=this.ctx;
+    if(!ctx||this.loadingCues||this.effects.size===CUES.length)return;
+    this.loadingCues=Promise.all(CUES.map(async name=>{
+      if(this.effects.has(name))return;
+      try {
+        const bytes=await request(name);
+        if(!bytes||ctx!==this.ctx)return;
+        const buffer=await ctx.decodeAudioData(bytes);
+        if(buffer?.length&&ctx===this.ctx)this.effects.set(name,buffer)
+      }catch{}
+    })).finally(()=>{this.loadingCues=null})
+  }
+
+  cue(name,level,length=0,delay=0){
+    const ctx=this.ctx,buffer=this.effects.get(name);
+    if(!this.enabled||globalThis.document?.hidden||ctx?.state!=='running'||!buffer)return false;
+    const at=ctx.currentTime+delay*.001;
+    const src=ctx.createBufferSource(),gain=ctx.createGain(),voice={src,gain};
+    const dur=length?length*.001:buffer.length/buffer.sampleRate;
+    src.buffer=buffer;
+    src.playbackRate.value=buffer.length/buffer.sampleRate/dur;
+    gain.gain.value=level;
+    src.connect(gain);gain.connect(this.bus);
+    src.onended=()=>{
+      const index=this.voices.indexOf(voice);
+      if(index>=0)this.voices.splice(index,1);
+      src.disconnect();gain.disconnect()
+    };
+    try{
+      src.start(at);src.stop(at+dur+.01);
+      this.voices.push(voice);
+      return true
+    }catch{src.disconnect();gain.disconnect();return false}
   }
 
   preload() {
@@ -57,29 +97,63 @@ export class BellAudio {
     bus.connect(ctx.destination);
     this.bus = bus;
     ctx.onstatechange = () => {
-      if (this.ctx === ctx && ctx.state !== 'running') this.hush();
+      if (this.ctx !== ctx) return;
+      if (ctx.state === 'running') { this.status?.(true); return; }
+      const tail = this.restartTail || !!this.ringing;
+      this.hush();
+      if (!this.enabled || globalThis.document?.hidden) return;
+      this.restartTail = tail;
+      this.status?.(false);
+      // One automatic resume per interruption. A tap can retry synchronously.
+      if (ctx.state !== 'closed') this.recover();
+
     };
     return ctx;
+  }
+
+  async recover(gesture = false, rebuild = false) {
+    if (!this.enabled || globalThis.document?.hidden || (!gesture && !this.ctx)) return false;
+    const serial=++this.recovery;
+    const old = this.ctx;
+    if (rebuild && old) {
+      const tail = this.restartTail || !!this.ringing;
+      this.hush();
+      this.restartTail = tail;
+      old.onstatechange = null;
+      this.ctx = this.primed = null;
+      try { if (old.state !== 'closed') old.close().catch(()=>{}); } catch {}
+    } else if (gesture && old && old.state !== 'running' && this.pending) {
+      // A background resume may wait indefinitely for user activation.
+      this.pending = null;
+    }
+    const ready = this.unlock(), ctx = this.ctx, epoch = this.epoch;
+    const ok = await ready;
+    if (ctx !== this.ctx || this.epoch !== epoch || !this.enabled || globalThis.document?.hidden) return false;
+    if(this.recovery===serial)this.status?.(ok);
+    return ok;
   }
 
   async unlock() {
     if (!this.enabled) return false;
     try {
       if (this.ctx?.state === 'closed') {
+        const tail = this.restartTail;
         this.hush();
+        this.restartTail = tail;
         this.ctx.onstatechange = null;
         this.ctx = null;
         this.pending = null;
       }
       const ctx = this.ctx || this.open();
       if (!ctx) return false;
+      this.loadCues();
       if (ctx.state === 'running' && this.buffers.size === FILES.length) return true;
       if (this.pending) return this.pending;
       const epoch = this.epoch;
       // No await before resume or silent priming. Keep iOS user activation.
       const resume = ctx.state === 'running' ? Promise.resolve(true)
         : Promise.resolve(ctx.resume()).then(() => true, () => false);
-      if (!this.primed || this.primed !== ctx) {
+      if (!this.primed || this.primed !== ctx || ctx.state !== 'running') {
         const prime = ctx.createBufferSource();
         prime.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
         prime.connect(this.bus);
@@ -118,13 +192,14 @@ export class BellAudio {
       this.hush();
       return Promise.resolve(false);
     }
-    return this.unlock();
+    return this.recover(true, true);
   }
 
   // No catch-up sound when an interrupted tab returns. Discard any pending
   // playbacks on mute, scene changes, or app suspension.
   hush() {
     this.ringing=null;
+    this.restartTail=false;
     this.epoch++;
     this.pending = null;
     for (const voice of this.voices.splice(0)) this.fade(voice, 0.016);
@@ -151,7 +226,7 @@ export class BellAudio {
     try { src.stop(now + duration); } catch {}
   }
 
-  play(name, id, power = 1) {
+  play(name, id, power = 1, tail = false) {
     const ctx = this.ctx;
     const buffer = this.buffers.get(name);
     if (!this.enabled || !buffer || !ctx || ctx.state !== 'running' ||
@@ -179,7 +254,9 @@ export class BellAudio {
         gain.disconnect();
       };
       if (this.voices.length >= 3) this.voices.shift();
-      src.start(now);
+      if(tail)gain.gain.value=0;
+      src.start(now,tail?.85:0);
+      this.restartTail=false;
       this.ringing=voice;
       gain.gain.setValueAtTime(gain.gain.value,now+.34);
       gain.gain.linearRampToValueAtTime(0,now+1.85);
@@ -214,7 +291,10 @@ export class BellAudio {
   }
 
   resonate(level,final=false) {
-    const ctx=this.ctx,v=this.ringing;
+    const ctx=this.ctx;
+    // After a transient audio interruption, restore the sustained portion only.
+    if(this.restartTail&&!this.ringing&&ctx?.state==='running')this.play('perfect',null,0,true);
+    const v=this.ringing;
     if(!v||v.fading||!this.enabled||ctx?.state!=='running'||globalThis.document?.hidden)return false;
     const at=ctx.currentTime,p=v.gain.gain,top=.54+.046*level;
     const prior=p.value;
@@ -231,7 +311,15 @@ export class BellAudio {
 
   hit(grade, strikeId, power = 1) {
     if (grade !== 'perfect' && grade !== 'near' && grade !== 'miss') return false;
-    return this.play('perfect', strikeId, grade==='miss'?.06:power);
+    const level=grade==='miss'?.06:power;
+    if(this.play('perfect',strikeId,level))return true;
+    if(!this.enabled||globalThis.document?.hidden||strikeId===this.lastStrike||
+       (this.ctx?.state==='running'&&this.buffers.size))return false;
+    const retry=this.recover(),epoch=this.epoch,at=performance.now();
+    retry.then(ok=>{
+      if(ok&&this.epoch===epoch&&performance.now()-at<350)this.play('perfect',strikeId,level)
+    });
+    return false;
   }
 
   dispose() {
@@ -242,7 +330,7 @@ export class BellAudio {
       if (ctx.state !== 'closed') ctx.close().catch(() => {});
     }
     this.primed = this.ctx = this.bus = null;
-    this.buffers.clear();
+    this.buffers.clear();this.effects.clear();
     this.fetches.clear();
   }
 }

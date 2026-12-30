@@ -1,6 +1,6 @@
-import {rng,clamp,mix,cos,sin,tau,exp,pow,abs,min,max} from '../scene/forge.js'
-import {wordShape,inscription} from './ink.js'
-import {stageFor} from '../game/core.js'
+import {rng,clamp,mix,cos,sin,tau,exp,pow,abs,min,max} from '../scene/forge.js?v=4'
+import {wordShape,inscription} from './ink.js?v=4'
+import {stageFor} from '../game/core.js?v=4'
 export const levels=[
  {rays:0,sparks:0},
  {rays:10,sparks:30},                      // glints
@@ -156,7 +156,7 @@ export class Effects {
   const p=clamp((t-this.lastBreak)/231),u=ease(p),n=12+l*4;
   c.save();
   c.translate(x,y);
-  for(let j=0;j<2;j++){
+  if(p<1)for(let j=0;j<2;j++){
    c.globalAlpha=fade*(1-p)*(.49+j*.24);
    c.fillStyle=j?'#fff2ad':'#ff8726';
    c.beginPath();
@@ -242,8 +242,10 @@ export class Effects {
   if(!draw&&rising&&age>=rising.show){draw=rising;this.glyph=draw.i}
   c.save();c.globalCompositeOperation='lighter';
   if(result.count){
-    this.burst(age,level,clamp((plan.duration-age)/800));
-    this.flower(age,level,clamp(age/330)*clamp((plan.duration-age)/600)*(this.reduce?.45:1));
+    if(age<plan.duration){
+      this.burst(age,level,clamp((plan.duration-age)/800));
+      this.flower(age,level,clamp(age/330)*clamp((plan.duration-age)/600)*(this.reduce?.45:1))
+    }
     this.shocks=this.shocks.filter(a=>age-a.t<(a.fin?1010:a.l?730:245));
     for(let a of this.shocks)this.drawShock(a,age);
     this.particles(age);
