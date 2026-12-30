@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#070c15">
 <title>煩悩滅却の一打　除夜の鐘</title>
-<meta name="description" content="一打で百八の煩悩をいくつ祓えるか。タイミングとタップの衝撃で鐘を鳴らす、一打勝負の除夜の鐘。">
+<meta name="description" content="一打で108の煩悩をいくつ祓えるか。タイミングとタップの衝撃で鐘を鳴らす、一打勝負の除夜の鐘。">
 <link rel="canonical" href="https://chameleonjp-lab.github.io/bonnoumekkyaku_joyanokane/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ja_JP">
 <meta property="og:title" content="煩悩滅却の一打　除夜の鐘">
-<meta property="og:description" content="一度のタップに心を込めて。百八の煩悩、あなたはいくつ祓える？">
+<meta property="og:description" content="一度のタップに心を込めて。108の煩悩、あなたはいくつ祓える？">
 <meta property="og:url" content="https://chameleonjp-lab.github.io/bonnoumekkyaku_joyanokane/">
 <meta property="og:image" content="https://chameleonjp-lab.github.io/bonnoumekkyaku_joyanokane/share/joya-bell.jpg">
 <meta property="og:image:width" content="1200">
@@ -19,11 +19,11 @@
 <meta property="og:image:alt" content="雪の夜、灯籠に照らされた梵鐘に撞木が当たり、金色の火花が散る。煩悩滅却の一打　除夜の鐘">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="煩悩滅却の一打　除夜の鐘">
-<meta name="twitter:description" content="百八の煩悩、あなたはいくつ祓える？">
+<meta name="twitter:description" content="108の煩悩、あなたはいくつ祓える？">
 <meta name="twitter:image" content="https://chameleonjp-lab.github.io/bonnoumekkyaku_joyanokane/share/joya-bell.jpg">
 <meta name="twitter:image:alt" content="月夜の鐘楼に金色の火花が散る。煩悩滅却の一打　除夜の鐘">
 <link rel="preload" href="./type/joya-brush.woff2?v=6" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./style.css?v=7">
+<link rel="stylesheet" href="./style.css?v=11">
 </head>
 <body>
 <main id="game" aria-label="煩悩滅却の一打　除夜の鐘">
@@ -75,7 +75,9 @@
     <canvas id="honor" hidden aria-hidden="true"></canvas>
     <canvas id="motto" width="936" height="210" role="img" lang="ja" aria-label="涅槃寂静" hidden>涅槃寂静</canvas>
     <p class="kicker"><i></i><span id="resultTitle">一打の結果</span><i></i></p>
-    <h2 id="final"><span id="cleared">煩悩滅却</span><strong id="purged"></strong><small> / 108</small></h2>
+    <h2 id="final"><span id="cleared">煩悩滅却</span><strong id="purged"></strong>
+    <canvas id="perfectDigits" width="888" height="464" role="img" aria-label="108" hidden></canvas>
+    <small> / 108</small></h2>
     <div class="meter" aria-hidden="true"><i id="fill"></i></div>
     <div id="stats"><div><small>タイミング</small><span id="accuracy"></span></div><div><small>一打の強さ</small><span id="force"></span></div></div>
     <p id="feedback"></p>
@@ -117,6 +119,6 @@
  </dialog>
  <p id="read" aria-live="polite" class="sr"></p>
 </main>
-<script type="module" src="./game/game.js?v=7"></script>
+<script type="module" src="./game/game.js?v=11"></script>
 </body>
 </html>
