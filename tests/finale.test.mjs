@@ -23,11 +23,11 @@ test('108 is reserved for a perfect hit. An off-target but valid blow can still 
  assert.equal(run(5.000001,1).count,107);
  assert.equal(run(0,.99999999999999).count,107);
  assert.equal(strengthLabel(run(0,.999)),'99 / 100');
- assert.equal(score(0,null,true).count,10);
+ assert.ok(score(0,null).invalid);
  assert.ok(score(1,{reason:'missing'}).invalid);
  assert.equal(score(0,{reason:'motion',power:0}).count,10);
  assert.equal(score(44,{reason:'motion',power:0}).count,0);
- assert.equal(score(101,null,true).count,0)
+ assert.ok(score(101,null).invalid)
 });
 test('27 strictly increasing fanfare lengths, four scores per tier, 0 is separate',()=>{
  let last=0;

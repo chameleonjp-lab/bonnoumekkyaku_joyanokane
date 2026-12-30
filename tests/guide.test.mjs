@@ -15,7 +15,7 @@ test('the red mark and the gold band share one coordinate for every possible tar
  for(let i=0;i<18;i++){
   const target=targetAfter(0,()=>(i+.5)/18);
   targets.add(target);
-  const a=new Attempt(target,false,[]);
+  const a=new Attempt(target,[]);
   a.pull(1234);
   assert.ok(a.strike(a.start+PASS*target));
   assert.equal(Math.abs(a.lock.diffMs),0);

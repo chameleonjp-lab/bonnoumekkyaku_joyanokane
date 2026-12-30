@@ -13,11 +13,11 @@ async function bounded(work, ms) {
     })]);
   } finally { clearTimeout(timer); }
 }
-async function request(name) {
+async function request(name,ext='.wav') {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), WAIT - 400);
   try {
-    const res = await fetch(new URL('./' + name + '.wav', import.meta.url), {
+    const res = await fetch(new URL('./' + name + ext, import.meta.url), {
       signal: controller.signal, cache: 'force-cache'
     });
     if (!res.ok) return null;
@@ -48,7 +48,7 @@ export class BellAudio {
   // Secondary sounds load independently. They never hold up a bell strike.
   loadCues() {
     const ctx=this.ctx;
-    if(!ctx||this.loadingCues||this.effects.size===CUES.length)return;
+    if(!ctx||this.loadingCues||CUES.every(name=>this.effects.has(name)))return;
     this.loadingCues=Promise.all(CUES.map(async name=>{
       if(this.effects.has(name))return;
       try {
@@ -60,11 +60,27 @@ export class BellAudio {
     })).finally(()=>{this.loadingCues=null})
   }
 
-  cue(name,level,length=0,delay=0){
+  // Load only after the final score is known. A missing cue must never block play.
+  loadEnding(){
+    const ctx=this.ctx;
+    if(!this.enabled||!ctx||this.endingLoad)return this.endingLoad;
+    const names=['landing','stillness','cadence','stroke0','stroke1','stroke2'];
+    this.endingLoad=Promise.all(names.map(async name=>{
+      if(this.effects.has(name))return;
+      try{
+        const bytes=await request(name,'.mp3');
+        if(!bytes||ctx!==this.ctx)return;
+        const buffer=await ctx.decodeAudioData(bytes);
+        if(buffer?.length&&ctx===this.ctx)this.effects.set(name,buffer)
+      }catch{}
+    })).finally(()=>{this.endingLoad=null});
+    return this.endingLoad
+  }
+  cue(name,level,length=0,delay=0,offset=0){
     const ctx=this.ctx,buffer=this.effects.get(name);
     if(!this.enabled||globalThis.document?.hidden||ctx?.state!=='running'||!buffer)return false;
     const at=ctx.currentTime+delay*.001;
-    const src=ctx.createBufferSource(),gain=ctx.createGain(),voice={src,gain};
+    const src=ctx.createBufferSource(),gain=ctx.createGain(),voice={src,gain,cue:name};
     const dur=length?length*.001:buffer.length/buffer.sampleRate;
     src.buffer=buffer;
     src.playbackRate.value=buffer.length/buffer.sampleRate/dur;
@@ -76,7 +92,7 @@ export class BellAudio {
       src.disconnect();gain.disconnect()
     };
     try{
-      src.start(at);src.stop(at+dur+.01);
+      src.start(at,offset*.001);src.stop(at+Math.max(0,dur-offset*.001)+.01);
       this.voices.push(voice);
       return true
     }catch{src.disconnect();gain.disconnect();return false}

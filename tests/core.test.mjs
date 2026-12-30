@@ -23,7 +23,7 @@ test('single pass and strict center, gold and miss windows',()=>{
   }
   for(const elapsed of [PASS,PASS+1,PASS*3,1e5]){
     assert.equal(gauge(elapsed,target).cursor,1);
-    const a=new Attempt(target,false);a.pull(100);
+    const a=new Attempt(target);a.pull(100);
     assert.equal(a.strike(elapsed+100+PULL),false);
     assert.equal(a.expire(elapsed+100+PULL).reason,'timeout');
     assert.equal(a.strike(100+PULL+target*PASS),false);
@@ -54,7 +54,7 @@ test('timing only, slow rising movement and shaking are capped at ten',()=>{
  for(const data of [trace(0),trace(.61),trace(0).map(s=>({...s,z:Math.max(0,4-Math.abs(1040-s.t)*.048)})),trace(0).map(s=>({...s,z:5*Math.sin(s.t)}))]){
   const m=impact(data,1000);assert.equal(score(0,m).count,10)
  }
- assert.equal(score(0,null,true).count,10);
+ assert.equal(score(0,null).invalid,true);
  assert.ok(score(0,impact(Array(120).fill(trace()[21]),1000)).invalid)
 });
 test('randomised target always moves and speed stays constant',()=>{
@@ -66,7 +66,7 @@ test('randomised target always moves and speed stays constant',()=>{
  }
 });
 test('only one strike can affect the score, including pointer repeats during contact',()=>{
- let a=new Attempt(.5,false);
+ let a=new Attempt(.5);
  assert.ok(!a.strike(0));assert.ok(a.pull(0));assert.ok(!a.pull(1));assert.ok(!a.strike(259));
  assert.ok(a.strike(795));
  for(let i=0;i<108;i++)assert.ok(!a.strike(861+i));
@@ -94,7 +94,7 @@ test('stream loss, early motion, sideways motion, shaking, sustained shove and e
  assert.equal(impact(trace(.2),1000).reason,'weak');
  assert.equal(score(0,impact(trace(.2),1000)).count,10)
 });
-test('timing and power are independently monotone, reach all ten stages and have separate practice status',()=>{
+test('timing and power are independently monotone, reach all ten stages and reject missing motion data',()=>{
  let levelsSeen=new Set(),prev=0;
  for(let i=0;i<=600;i++){
   const m=impact(trace(i/100),1000),s=score(0,m);
@@ -104,8 +104,8 @@ test('timing and power are independently monotone, reach all ten stages and have
  }
  assert.equal(levelsSeen.size,8);assert.equal(levels.length,11);
  for(let d=1;d<=200;d++)assert.ok(timing(d)<=timing(d-1));
- let a=new Attempt(.5,true);a.pull(0);a.strike(795);const p=a.contact([]);
- assert.equal(p.power,null);assert.equal(p.practice,true);
+ let a=new Attempt(.5);a.pull(0);a.strike(795);const p=a.contact([]);
+ assert.equal(p.invalid,true);assert.equal(p.count,undefined);
 });
 test('each name has a single show and shatter interval before the next name',()=>{
  for(let i=0;i<=108;i++){

@@ -17,17 +17,26 @@ export class SoftwareRenderer {
  }
  render(scene,cam,frameId){
   if(frameId!=null&&frameId===this.frame)return;
+  if(this.view!==cam.rotation.x){this.source=null;this.view=cam.rotation.x}
   this.frame=frameId;scene.updateMatrixWorld(true);cam.updateMatrixWorld();
   this.proj.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
+  const bell=scene.getObjectByName('梵鐘');
   if(!this.source){
     this.depth.fill(0);this.rgba.fill(this.clear||0xff1d0f08);
     scene.traverseVisible(m=>{if(m.isMesh&&m.userData.fixed&&m.name!=='梵鐘')this.draw(m)});
-    this.back=this.rgba.slice();this.zback=this.depth.slice();
-    scene.traverseVisible(m=>{if(m.isMesh&&m.userData.fixed&&m.name==='梵鐘')this.draw(m)});
-    this.source=this.rgba.slice();this.zsource=this.depth.slice()
+    if(this.back?.length!==this.rgba.length){
+     this.back=new Uint32Array(this.rgba.length);this.zback=new Float32Array(this.depth.length);
+    }
+    this.back.set(this.rgba);this.zback.set(this.depth);
+    scene.traverseVisible(m=>{if(m.isMesh&&m.userData.fixed&&m.name==='梵鐘'&&!m.position.y)this.draw(m)});
+    if(this.rest?.length!==this.rgba.length){
+     this.rest=new Uint32Array(this.rgba.length);this.zsource=new Float32Array(this.depth.length);
+    }
+    this.source=this.rest;
+    if(!bell?.position.y){this.rest.set(this.rgba);this.zsource.set(this.depth)}
+    if(bell?.position.y)this.draw(bell)
   }else{
-    const bell=scene.getObjectByName('梵鐘');
-    if(bell?.userData.fixed&&bell.rotation.z){
+    if(bell?.userData.fixed&&(bell.rotation.z||bell.position.y)){
       this.rgba.set(this.back);this.depth.set(this.zback);this.draw(bell)
     }else{this.rgba.set(this.source);this.depth.set(this.zsource)}
   }
