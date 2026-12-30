@@ -63,6 +63,15 @@ function inspect(which){
     const p=(i-3)/4,x=p%c.width,y=Math.floor(p/c.width);
     x0=Math.min(x,x0);x1=Math.max(x,x1);y0=Math.min(y,y0);y1=Math.max(y,y1)
    }
+   if(id==='perfectDigits'){
+    // The eight reaches x=208 of 222. A missing or half-painted last digit must fail.
+    if(x1<c.width*.92||x0>c.width*.07)errors.push('incomplete 108');
+    for(const [a,b] of [[11,60],[72,136],[147,208]]){
+     let ink=0;
+     for(let y=0;y<c.height;y++)for(let x=a*4;x<b*4;x++)if(data[(y*c.width+x)*4+3]>64)ink++;
+     if(ink<10000)errors.push('missing digit at '+a)
+    }
+   }
    if(x1<=x0||Math.min(x0,y0,c.width-1-x1,c.height-1-y1)<2)errors.push('ink:'+id+':'+[x0,y0,x1,y1])
   }
   if(by('purged').textContent!=='108'||by('purged').hidden===fallback||by('force').textContent!=='100 / 100')errors.push('score');
@@ -87,12 +96,13 @@ async function jpeg(){
  rects.forEach(([s,l,t,r,b],i)=>{
   const z=zones[i];if(!z)return;
   if(l<z[0]||t<z[1]||r>z[2]||b>z[3]||r<=l||b<=t)out.push('cell:'+i+':'+[l,t,r,b].map(Math.round));
-  let n=0;
+  let n=0;const thirds=[0,0,0];
   for(let y=Math.floor(t);y<b;y++)for(let x=Math.floor(l);x<r;x++){
    const k=(y*1200+x)*4;
-   if(pixels[k]>190&&pixels[k+1]>148)n++;
+   if(pixels[k]>190&&pixels[k+1]>148){n++;thirds[Math.max(0,Math.floor((x-l)*3/(r-l)))]++}
   }
   if(n<25)out.push('blank:'+i);
+  if(i===1&&thirds.some(v=>v<200))out.push('incomplete JPEG score');
  });
  if(rects[1]?.[0]!=='108'||rects[2]?.[0]!=='/ 108'||rects[7]?.[0]!=='100 / 100')out.push('card-values');
  return out
