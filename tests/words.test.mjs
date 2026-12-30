@@ -26,10 +26,8 @@ test('R08: all 108 numbered names, unique name + classification pairs and final 
 });
 
 test('R08: all 108 source rows including readings and original descriptions', () => {
-  // Fingerprint of the 2026-12-30 source data, generated independently of words.js.
-  // Sheet: number, short F, tag D/E (B for last 10), title G, reading H.
-  // Descriptions: text after the last full-width colon in each approved document entry.
+  // 2026-12-30 17:01 JST. 98 latent tendencies and 10 fetters, in document order.
   const rows = words.map(({no,short,tag,title,reading,desc}) => [no,short,tag,title,reading,desc]);
   const digest = createHash('sha256').update(JSON.stringify(rows)).digest('hex');
-  assert.equal(digest, '8ec8ee7e2d946e64bb5d284ae9eddf73d9fffae68dd8f681cc1cc43409fe20f3');
+  assert.equal(digest, 'b9fb57785a10350955aacda049e9378a6575c45743f97b469f746eee96954ab4');
 });

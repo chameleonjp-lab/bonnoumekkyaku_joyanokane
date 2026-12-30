@@ -1,3 +1,4 @@
+import ja from '../lang/ja.js?v=5';
 // The clock is independent of render cadence. Sensor values are m/s², never pressure.
 export const PASS=640,PULL=475,CONTACT=195,DRAW=915,GOAL=108,MAX_STRENGTH=5.4;
 export const stages=[1,5,10,18,27,39,52,68,84,100];
@@ -138,38 +139,29 @@ export function shuffle(words, random=Math.random){
  }
  return Object.freeze(a)
 }
-export function timingLabel(d){
- if(d==null)return '時間切れ';
+export function timingLabel(d,t=ja){
+ if(d==null)return t.timeout;
  const ms=Math.abs(d);
  const q=ms>5&&ms<6?Math.ceil(ms*10)/10:Math.round(ms);
- return q===0?'ぴったり':q+'ミリ秒'+(d<0?'早い':'遅い')
+ return q===0?t.exact:(d<0?t.early:t.late).replace('{n}',q)
 }
-export function strengthLabel(r){
- if(r.power==null)return '計測なし';
- if(r.reason==='motion')return '揺れを除外';
+export function strengthLabel(r,t=ja){
+ if(r.power==null)return t.off;
+ if(r.reason==='motion')return t.ignored;
  const n=r.power===1?100:Math.min(99,Math.max(r.power>0?1:0,Math.round(r.power*100)));
  return n+' / 100'
 }
 export function resultWords({result,order},side){
  return side==='gone'?order.slice(0,result.count):order.slice(result.count)
 }
-export function resultText(run,side='left'){
+export function resultText(run,side='left',t=ja){
  const r=run.result;
- const lines=['除夜の鐘　煩悩滅却'+(r.practice?'（練習）':''),
-  '滅却 '+r.count+' / 108　残留 '+(GOAL-r.count),
-  'タイミング '+timingLabel(r.diff)+'　一打の強さ '+strengthLabel(r)];
+ const lines=[t.kicker+(t===ja?'　':' · ')+t.title+(r.practice?' ('+t.practice+')':''),
+  t.purge+' '+r.count+' / 108　'+t.left+' '+(GOAL-r.count),
+  t.timing+' '+timingLabel(r.diff,t)+'　'+t.power+' '+strengthLabel(r,t)];
  if(side==='score')return lines.join('\n');
  const items=resultWords(run,side),gone=side==='gone';
- let question;
- if(gone){
-   question=items.length?
-    '上に挙げた煩悩がすべて消えたら、どんな人になるでしょうか。考え方や人との接し方、日常の行動がどう変わるか、具体例を交えてやさしく解説してください。':
-    '今回は煩悩が一つも消えませんでした。もし一つ手放せたら、どんな変化がありそうですか。身近な例を一つ挙げて、やさしく解説してください。'
- }else{
-   question=items.length?
-    'このゲームで消せなかった上の煩悩を抱えている人は、どんな人物でしょうか。性格を決めつけず、長所やつまずきやすい場面を日常の例とともに、やさしく解説してください。':
-    'このゲームで煩悩をすべて消した人は、どんな人物でしょうか。遊びとして、想像を交えて楽しく解説してください。'
- }
- return [...lines,'',(gone?'滅却した煩悩':'消せなかった煩悩')+'（'+items.length+'個）',
-  ...(items.length?items.map((w,i)=>(i+1)+'. '+w.title):['なし']),'',question].join('\n')
+ const question=gone?(items.length?t.askGone:t.askNone):(items.length?t.askLeft:t.askAll);
+ return [...lines,'',(gone?t.goneHead:t.leftHead)+' ('+items.length+')',
+  ...(items.length?items.map((w,i)=>(i+1)+'. '+(w.label||w.title)):[t.none]),'',question].join('\n')
 }
