@@ -1,4 +1,4 @@
-import {createCounter} from './starts.js?v=8'
+import {createCounter} from './starts.js?v=13'
 import {Awakening,fallPose,paintEnding,IMPACT,END} from '../effects/awakening.js?v=7'
 import {heading} from '../effects/brush.js?v=7'
 import {motto} from '../type/peace.js?v=7'

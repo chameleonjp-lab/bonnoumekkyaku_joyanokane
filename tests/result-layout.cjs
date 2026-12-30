@@ -123,6 +123,12 @@ async function jpeg(){
 const mime={'.js':'text/javascript','.html':'text/html','.css':'text/css','.woff2':'font/woff2','.jpg':'image/jpeg','.json':'application/json'};
 const server=http.createServer((req,res)=>{
  const url=new URL(req.url,'http://127.0.0.1');
+ if(url.pathname==='/chameleonjp_lab/play-start.js'){
+  // A failed preload, followed by the very same receiver on recovery.
+  if(!url.searchParams.has('retry')){res.writeHead(503);res.end();return}
+  res.writeHead(200,{'Content-Type':'text/javascript'});
+  res.end('export const recordPlayStart=(slug,o)=>{window.sent.push([slug,o]);return true}');return
+ }
  const file=path.resolve(root,'.'+(url.pathname==='/'?'/index.html':url.pathname));
  if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){
   res.writeHead(404);res.end();return
@@ -215,6 +221,22 @@ async function main(){
       large++
      }
      if(lang==='ja'){
+      const recovered=await page.evaluate(async()=>{
+       // Import relative to this local HTTP origin. Only the origin gate gets
+       // the production address. Storage and the receiver stay in this page.
+       const {createCounter}=await import('/game/starts.js');
+       window.sent=[];
+       const events={},site={location:new URL('https://chameleonjp.com/bonnoumekkyaku_joyanokane/'),
+        crypto,setTimeout:window.setTimeout.bind(window),clearTimeout:window.clearTimeout.bind(window),addEventListener:(k,cb)=>events[k]=cb,
+        get localStorage(){throw Error('storage denied')}};
+       const start=createCounter(site),one={};
+       start(one,{isTrusted:true});start(one,{isTrusted:true});events.online();
+       const until=performance.now()+5500;
+       while(!window.sent.length&&performance.now()<until)await new Promise(r=>setTimeout(r,50));
+       events.pageshow();events.online();
+       return window.sent.length===1&&window.sent[0][0]==='bonnoumekkyaku_joyanokane'
+      });
+      if(!recovered)problems.push('local retry did not deliver exactly once');
       // Genuine failure of the optional canvas, without changing any other canvas.
       await page.addInitScript(()=>{
        const get=HTMLCanvasElement.prototype.getContext;

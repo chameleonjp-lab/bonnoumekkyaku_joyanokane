@@ -280,11 +280,13 @@ h1{font-size:min(14.8cqw,8.35cqh)}
 #scoreFace.complete{box-shadow:0 4px 27px #9f3e1673;background:#49110b;padding:10cqw 4.3cqw 8.3cqw;text-shadow:0 2px 5px #310300;color:#fff2c0}
 .complete #resultTitle{font:600 5.3cqw/1.42 var(--serif);color:#fff1b0;letter-spacing:.15em;max-width:74%;text-wrap:balance}
 .local .complete #resultTitle{letter-spacing:0;font-size:5cqw}
-.complete #final{margin:1.05cqh 0 1.65cqh;gap:1cqw;display:grid;grid-template-columns:minmax(0,1fr) 31cqw minmax(0,1fr);align-items:center;text-shadow:0 1px 6px #480000}
-.complete #final #purged{font-size:14cqw;letter-spacing:0;background:none;-webkit-text-fill-color:currentColor}
-.complete #final #perfectDigits{display:block;width:100%;height:auto;align-self:center;pointer-events:none}
-.complete #final span{font-size:5.25cqw;color:#ffe6a3;min-width:0;white-space:normal;text-wrap:balance;overflow-wrap:anywhere;hyphens:none;word-break:normal}
-.complete #final small{white-space:nowrap}
+.complete #final{margin:1.05cqh 0 1.65cqh;gap:1cqw;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(max-content,1fr);align-items:center;text-shadow:0 1px 6px #480000}
+/* When the digit canvas is unavailable, let the enlarged text score
+   take a full row. Leave the denominator together at its natural width. */
+.complete #final #purged{grid-column:1/-1;grid-row:1;font-size:14cqw;letter-spacing:0;background:none;-webkit-text-fill-color:currentColor}
+.complete #final #perfectDigits{display:block;width:31cqw;grid-column:2;height:auto;align-self:center;pointer-events:none}
+.complete #final span{grid-column:1;font-size:5.25cqw;color:#ffe6a3;min-width:0;white-space:normal;text-wrap:balance;overflow-wrap:anywhere;hyphens:none;word-break:normal}
+.complete #final small{grid-column:3;white-space:nowrap}
 .local .complete #final span{font-size:4.12cqw}
 :lang(vi) .complete #final span{font-size:3.96cqw}
 .complete #final small{font-size:5.3cqw;color:#ffe8be}

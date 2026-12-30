@@ -76,3 +76,58 @@ test('canonical, social image and game share target belong to the reviewed deplo
  assert.ok(html.includes('property="og:url" content="'+publicURL+'"'));
  assert.doesNotMatch(html,/github\.io|previewEnding/);
 });
+
+function timedFixture(){
+ const f=fixture(),tasks=new Map()
+ let serial=0
+ f.site.setTimeout=(cb,delay)=>{assert.ok(delay>=500);tasks.set(++serial,cb);return serial}
+ f.site.clearTimeout=id=>tasks.delete(id)
+ async function tick(){
+  const job=tasks.entries().next().value
+  if(!job)return false
+  tasks.delete(job[0]);job[1]();await wait();return true
+ }
+ return {...f,tasks,tick}
+}
+test('online overlapping a failed preload does not strand the pull, even without storage',async()=>{
+ for(const denied of [false,true]){
+  const {site,storage,events,entries,load,tasks,tick}=timedFixture()
+  if(denied)Object.defineProperty(site,'localStorage',{get(){throw Error('denied')}})
+  const imports=[];let reject
+  const record=createCounter(site,n=>{
+   imports.push(n)
+   return imports.length===1?new Promise((_,no)=>reject=no):load()
+  })
+  const a={};record(a,one);record(a,one)
+  events.online();events.pageshow()
+  reject(Error('earlier request failed'));await wait()
+  assert.equal(tasks.size,1);assert.equal(entries.length,0)
+  await tick();events.online();events.pageshow();await wait()
+  assert.deepEqual(imports,[0,1]);assert.equal(entries.length,1)
+  assert.equal(tasks.size,0);assert.equal(Object.keys(storage).length,0)
+ }
+})
+test('pending handoff keeps its original ID and timestamp and cannot block later attempts',async()=>{
+ const {site,entries,storage,tasks,tick}=timedFixture()
+ const register=createCounter(site,async()=>({recordPlayStart:(_,p)=>{
+  entries.push(p)
+  if(entries.length===1)throw Error('unavailable')
+  return entries.length!==3
+ }}))
+ register({},one);register({},one);await wait()
+ assert.equal(entries.length,2);assert.equal(Object.keys(storage).length,1)
+ await tick();await tick();assert.equal(tasks.size,0)
+ assert.deepEqual(entries[2],entries[0]);assert.deepEqual(entries[3],entries[0])
+ assert.notEqual(entries[0].id,entries[1].id);assert.equal(Object.keys(storage).length,0)
+})
+test('automatic retries stop after three delays; reopening or reconnecting reuses the pending receipt',async()=>{
+ const {site,events,storage,entries,tasks,tick}=timedFixture()
+ let ready=false
+ const record=createCounter(site,async()=>({recordPlayStart:(_,p)=>{entries.push(p);return ready}}))
+ record({},one);await wait()
+ for(let i=0;i<9;i++)await tick()
+ assert.equal(entries.length,4);assert.equal(tasks.size,0);assert.equal(Object.keys(storage).length,1)
+ ready=true;events.online();events.pageshow();await wait()
+ assert.equal(entries.length,5);assert.equal(new Set(entries.map(p=>JSON.stringify(p))).size,1)
+ assert.equal(Object.keys(storage).length,0);assert.equal(tasks.size,0)
+})
