@@ -1,6 +1,6 @@
 // Local-only browser checks. Never use the live origin, sensor, score service or X.
 const {chromium,webkit}=require('playwright');
-const fs=require('node:fs'),path=require('node:path');
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const root=path.resolve(__dirname,'../dist');
 const fixtures=[
  ['Safari-size',webkit,3,-5,[[402,874],[402,724],[320,568]]],
@@ -86,18 +86,26 @@ async function jpeg(){
  if(rects[1]?.[0]!=='108'||rects[2]?.[0]!=='/ 108'||rects[7]?.[0]!=='100 / 100')out.push('card-values');
  return out
 }
+// Keep the browser's own blob: URL loader, including in WebKit.
+const mime={'.js':'text/javascript','.html':'text/html','.css':'text/css','.woff2':'font/woff2','.jpg':'image/jpeg','.json':'application/json'};
+const server=http.createServer((req,res)=>{
+ const url=new URL(req.url,'http://127.0.0.1');
+ const file=path.resolve(root,'.'+(url.pathname==='/'?'/index.html':url.pathname));
+ if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){
+  res.writeHead(404);res.end();return
+ }
+ res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream'});
+ fs.createReadStream(file).pipe(res)
+});
 async function main(){
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const base='http://127.0.0.1:'+server.address().port;
  let failures=0,views=0,images=0;
  for(const [name,engine,dpr,diff,sizes] of fixtures){
-  const browser=await engine.launch({headless:true});
+  const browser=await engine.launch({headless:true,...(engine===chromium?{args:['--disable-webgl']}:{} )});
   try{
    const [width,height]=sizes[0];
    const context=await browser.newContext({isMobile:true,hasTouch:true,viewport:{width,height},deviceScaleFactor:dpr,reducedMotion:'reduce'});
-   await context.route('**/*',route=>{
-    const u=new URL(route.request().url()),file=path.resolve(root,'.'+(u.pathname==='/'?'/index.html':u.pathname));
-    if(u.origin!=='https://game.invalid'||!file.startsWith(root+path.sep)||!fs.existsSync(file))return route.abort();
-    return route.fulfill({path:file})
-   });
    await context.addInitScript(d=>{
     history.replaceState({joya:{order:Array.from({length:108},(_,i)=>i+1),result:{count:108,diff:d,power:1,reason:'ok',level:10,accuracy:1}}},'');
     window.scoreText=[];
@@ -114,11 +122,18 @@ async function main(){
     const page=await context.newPage();let problems=[];
     page.on('pageerror',e=>problems.push(e.message.slice(0,100)));
     try{
-     await page.goto('https://game.invalid/?lang='+lang);
+     await page.goto(base+'/?lang='+lang);
      await page.waitForSelector('#picture img',{state:'attached',timeout:12000});
      if(await page.evaluate(()=>document.documentElement.lang)!==lang)throw Error('wrong locale');
      await page.evaluate(()=>document.fonts.ready.then(()=>true));
-     problems.push(...await page.evaluate(jpeg));images++;
+     await page.evaluate(()=>document.getElementById('imageButton').click());
+     await page.waitForFunction(()=>document.querySelector('#picture img')?.complete,null,{timeout:3000});
+     try{problems.push(...await page.evaluate(jpeg));images++}
+     catch(e){problems.push('JPEG '+e.message.slice(0,100)+' '+await page.evaluate(()=>{
+      const img=document.querySelector('#picture img');
+      return [img.src.split(':')[0],img.complete,img.naturalWidth,img.naturalHeight].join('/')
+     }))}
+     await page.evaluate(()=>document.getElementById('closeShare').click());
      for(const [w,h] of sizes){
       await page.setViewportSize({width:w,height:h});
       await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true)))));
@@ -137,4 +152,4 @@ async function main(){
  console.log({failures,views,images});
  if(failures||images!==45||views!==135)process.exitCode=1
 }
-main().catch(e=>{console.error(e);process.exitCode=1})
+main().finally(()=>server.close()).catch(e=>{console.error(e);process.exitCode=1})
