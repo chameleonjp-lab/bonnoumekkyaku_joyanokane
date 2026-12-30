@@ -8,7 +8,18 @@ const fixtures=[
  ['Android-in-app-size',chromium,2,5,[[360,614],[412,700],[320,520]]]
 ];
 const locales=['ja','en','es','pt-BR','zh-Hans','fr','de','ko','ru','it','zh-Hant','id','tr','vi','th'];
-function inspect(dialog){
+function enlarge(dialog){
+ const scale=1.4;
+ // Simulate per-text enlargement after layout, independently of viewport zoom.
+ const outer=document.getElementById(dialog?'shareBox':'result');
+ if(dialog)document.getElementById('shareFile').hidden=false;
+ const nodes=[...outer.querySelectorAll('*')].filter(el=>
+  (el.getClientRects().length||el.id==='purged')&&[...el.childNodes].some(n=>n.nodeType===3&&n.data.trim()));
+ const before=nodes.map(el=>parseFloat(getComputedStyle(el).fontSize));
+ nodes.forEach((el,i)=>el.style.fontSize=before[i]*scale+'px');
+}
+function inspect(which){
+ const dialog=which===true,fallback=which==='fallback';
  const by=id=>document.getElementById(id),errors=[];
  const outer=by(dialog?'shareBox':'result');
  const box=outer.getBoundingClientRect();
@@ -43,7 +54,7 @@ function inspect(dialog){
   }
  }
  if(!dialog){
-  for(const id of ['perfectDigits','motto']){
+  for(const id of fallback?['motto']:['perfectDigits','motto']){
    const c=by(id),r=c.getBoundingClientRect();
    if(!r.width||Math.abs(r.width/r.height-c.width/c.height)>.045)errors.push('aspect:'+id);
    const data=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
@@ -54,7 +65,7 @@ function inspect(dialog){
    }
    if(x1<=x0||Math.min(x0,y0,c.width-1-x1,c.height-1-y1)<2)errors.push('ink:'+id+':'+[x0,y0,x1,y1])
   }
-  if(by('purged').textContent!=='108'||!by('purged').hidden||by('force').textContent!=='100 / 100')errors.push('score');
+  if(by('purged').textContent!=='108'||by('purged').hidden===fallback||by('force').textContent!=='100 / 100')errors.push('score');
  }else{
   const r=outer.querySelector('img').getBoundingClientRect();
   if(!r.width||Math.abs(r.width/r.height-1200/675)>.04)errors.push('preview aspect')
@@ -100,7 +111,7 @@ const server=http.createServer((req,res)=>{
 async function main(){
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const base='http://127.0.0.1:'+server.address().port;
- let failures=0,views=0,images=0;
+ let failures=0,views=0,images=0,large=0;
  for(const [name,engine,dpr,diff,sizes] of fixtures){
   const browser=await engine.launch({headless:true,...(engine===chromium?{args:['--disable-webgl']}:{} )});
   try{
@@ -142,6 +153,15 @@ async function main(){
       problems.push(...(await page.evaluate(inspect,true)).map(s=>w+':dialog:'+s));
       await page.evaluate(()=>document.getElementById('closeShare').click());views++
      }
+     // The last viewport is used for the enlarged score, its fallback and share sheet.
+     await page.evaluate(enlarge,false);
+     problems.push(...(await page.evaluate(inspect,false)).map(s=>'140%:'+s));
+     await page.evaluate(()=>{document.getElementById('perfectDigits').hidden=true;document.getElementById('purged').hidden=false});
+     problems.push(...(await page.evaluate(inspect,'fallback')).map(s=>'fallback:'+s));
+     await page.evaluate(()=>document.getElementById('imageButton').click());
+     await page.evaluate(enlarge,true);
+     problems.push(...(await page.evaluate(inspect,true)).map(s=>'140%:dialog:'+s));
+     large++;
     }catch(e){problems.push(e.message.slice(0,120))}
     finally{await page.close()}
     console.log(name,lang,problems.length?'FAIL '+problems.join(' | ').slice(0,550):'PASS');
@@ -149,7 +169,7 @@ async function main(){
    }
   }finally{await browser.close()}
  }
- console.log({failures,views,images});
- if(failures||images!==45||views!==135)process.exitCode=1
+ console.log({failures,views,images,large});
+ if(failures||images!==45||views!==135||large!==45)process.exitCode=1
 }
 main().finally(()=>server.close()).catch(e=>{console.error(e);process.exitCode=1})
