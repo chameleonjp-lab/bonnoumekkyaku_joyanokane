@@ -1,0 +1,140 @@
+// Local-only browser checks. Never use the live origin, sensor, score service or X.
+const {chromium,webkit}=require('playwright');
+const fs=require('node:fs'),path=require('node:path');
+const root=path.resolve(__dirname,'../dist');
+const fixtures=[
+ ['Safari-size',webkit,3,-5,[[402,874],[402,724],[320,568]]],
+ ['iOS-in-app-size',webkit,3,0,[[402,688],[390,650],[430,720]]],
+ ['Android-in-app-size',chromium,2,5,[[360,614],[412,700],[320,520]]]
+];
+const locales=['ja','en','es','pt-BR','zh-Hans','fr','de','ko','ru','it','zh-Hant','id','tr','vi','th'];
+function inspect(dialog){
+ const by=id=>document.getElementById(id),errors=[];
+ const outer=by(dialog?'shareBox':'result');
+ const box=outer.getBoundingClientRect();
+ if(outer.scrollWidth>outer.clientWidth+1)errors.push('side-scroll');
+ const textAreas=[];
+ const walker=document.createTreeWalker(outer,NodeFilter.SHOW_TEXT);
+ for(let node;node=walker.nextNode();){
+  const el=node.parentElement;
+  if(!node.textContent.trim()||!el.getClientRects().length)continue;
+  const area=el.closest('button,a,#stats div, #feedback,#final>*,.kicker,header#scoreBox,#howShare,#shareHeading')||el;
+  const range=document.createRange();range.selectNodeContents(node);
+  const bounds=area.getBoundingClientRect(),key=el.id||area.id||node.textContent.slice(0,8);
+  for(const r of range.getClientRects()){
+   if(!r.width||!r.height)continue;
+   if(r.left<Math.max(bounds.left,box.left)-1.5||r.right>Math.min(bounds.right,box.right)+1.5)
+    errors.push('horizontal:'+key+':'+Math.round(r.width)+'/'+Math.round(bounds.width));
+   if(r.top<box.top+outer.clientTop-outer.scrollTop-2||r.bottom>box.top+outer.scrollHeight-outer.scrollTop+2)errors.push('unreachable:'+key);
+   if(area.matches('button,a')&&(r.top<bounds.top-2||r.bottom>bounds.bottom+2))errors.push('button:'+key);
+   textAreas.push({r,key,node});
+  }
+ }
+ for(const el of outer.querySelectorAll('canvas:not(#honor),#picture img')){
+  const r=el.getBoundingClientRect();if(!r.width)continue;
+  if(r.left<box.left||r.right>box.right)errors.push('image bounds');
+  textAreas.push({r,node:el,key:el.id||'preview'})
+ }
+ for(let i=0;i<textAreas.length;i++){
+  const {r,key,node}=textAreas[i];
+  for(const b of textAreas.slice(i+1)){
+   if(node===b.node)continue;
+   if(Math.min(r.right,b.r.right)-Math.max(r.left,b.r.left)>2&&Math.min(r.bottom,b.r.bottom)-Math.max(r.top,b.r.top)>2)errors.push('overlap:'+key+'/'+b.key)
+  }
+ }
+ if(!dialog){
+  for(const id of ['perfectDigits','motto']){
+   const c=by(id),r=c.getBoundingClientRect();
+   if(!r.width||Math.abs(r.width/r.height-c.width/c.height)>.045)errors.push('aspect:'+id);
+   const data=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+   let x0=c.width,y0=c.height,x1=0,y1=0;
+   for(let i=3;i<data.length;i+=4)if(data[i]>64){
+    const p=(i-3)/4,x=p%c.width,y=Math.floor(p/c.width);
+    x0=Math.min(x,x0);x1=Math.max(x,x1);y0=Math.min(y,y0);y1=Math.max(y,y1)
+   }
+   if(x1<=x0||Math.min(x0,y0,c.width-1-x1,c.height-1-y1)<2)errors.push('ink:'+id+':'+[x0,y0,x1,y1])
+  }
+  if(by('purged').textContent!=='108'||!by('purged').hidden||by('force').textContent!=='100 / 100')errors.push('score');
+ }else{
+  const r=outer.querySelector('img').getBoundingClientRect();
+  if(!r.width||Math.abs(r.width/r.height-1200/675)>.04)errors.push('preview aspect')
+ }
+ return [...new Set(errors)]
+}
+async function jpeg(){
+ const img=document.querySelector('#picture img');await img.decode();
+ const blob=await (await fetch(img.src)).blob();
+ const out=[];
+ if(blob.type!=='image/jpeg'||img.naturalWidth!==1200||img.naturalHeight!==675)out.push('encoded-size');
+ const cv=document.createElement('canvas');cv.width=1200;cv.height=675;
+ const c=cv.getContext('2d');c.drawImage(img,0,0);
+ const pixels=c.getImageData(0,0,1200,675).data;
+ const rects=window.scoreText;
+ if(rects.length!==8)out.push('text-count:'+rects.length);
+ const zones=[[70,214,393,324],[405,166,795,363],[815,216,1117,327],[310,369,890,416],
+ [90,427,573,490],[88,495,576,590],[626,427,1110,490],[624,495,1112,590]];
+ rects.forEach(([s,l,t,r,b],i)=>{
+  const z=zones[i];if(!z)return;
+  if(l<z[0]||t<z[1]||r>z[2]||b>z[3]||r<=l||b<=t)out.push('cell:'+i+':'+[l,t,r,b].map(Math.round));
+  let n=0;
+  for(let y=Math.floor(t);y<b;y++)for(let x=Math.floor(l);x<r;x++){
+   const k=(y*1200+x)*4;
+   if(pixels[k]>190&&pixels[k+1]>148)n++;
+  }
+  if(n<25)out.push('blank:'+i);
+ });
+ if(rects[1]?.[0]!=='108'||rects[2]?.[0]!=='/ 108'||rects[7]?.[0]!=='100 / 100')out.push('card-values');
+ return out
+}
+async function main(){
+ let failures=0,views=0,images=0;
+ for(const [name,engine,dpr,diff,sizes] of fixtures){
+  const browser=await engine.launch({headless:true});
+  try{
+   const [width,height]=sizes[0];
+   const context=await browser.newContext({isMobile:true,hasTouch:true,viewport:{width,height},deviceScaleFactor:dpr,reducedMotion:'reduce'});
+   await context.route('**/*',route=>{
+    const u=new URL(route.request().url()),file=path.resolve(root,'.'+(u.pathname==='/'?'/index.html':u.pathname));
+    if(u.origin!=='https://game.invalid'||!file.startsWith(root+path.sep)||!fs.existsSync(file))return route.abort();
+    return route.fulfill({path:file})
+   });
+   await context.addInitScript(d=>{
+    history.replaceState({joya:{order:Array.from({length:108},(_,i)=>i+1),result:{count:108,diff:d,power:1,reason:'ok',level:10,accuracy:1}}},'');
+    window.scoreText=[];
+    const proto=CanvasRenderingContext2D.prototype,orig=proto.fillText;
+    proto.fillText=function(s,x,y,...rest){
+     if(this.canvas.width===1200&&this.canvas.height===675&&!this.canvas.id){
+      const m=this.measureText(s);
+      window.scoreText.push([s,x-m.actualBoundingBoxLeft,y-m.actualBoundingBoxAscent,x+m.actualBoundingBoxRight,y+m.actualBoundingBoxDescent])
+     }
+     return orig.call(this,s,x,y,...rest)
+    }
+   },diff);
+   for(const lang of locales){
+    const page=await context.newPage();let problems=[];
+    page.on('pageerror',e=>problems.push(e.message.slice(0,100)));
+    try{
+     await page.goto('https://game.invalid/?lang='+lang);
+     await page.waitForSelector('#picture img',{state:'attached',timeout:12000});
+     if(await page.evaluate(()=>document.documentElement.lang)!==lang)throw Error('wrong locale');
+     await page.evaluate(()=>document.fonts.ready.then(()=>true));
+     problems.push(...await page.evaluate(jpeg));images++;
+     for(const [w,h] of sizes){
+      await page.setViewportSize({width:w,height:h});
+      await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true)))));
+      problems.push(...(await page.evaluate(inspect,false)).map(s=>w+':'+s));
+      await page.evaluate(()=>document.getElementById('imageButton').click());
+      problems.push(...(await page.evaluate(inspect,true)).map(s=>w+':dialog:'+s));
+      await page.evaluate(()=>document.getElementById('closeShare').click());views++
+     }
+    }catch(e){problems.push(e.message.slice(0,120))}
+    finally{await page.close()}
+    console.log(name,lang,problems.length?'FAIL '+problems.join(' | ').slice(0,550):'PASS');
+    if(problems.length)failures++
+   }
+  }finally{await browser.close()}
+ }
+ console.log({failures,views,images});
+ if(failures||images!==45||views!==135)process.exitCode=1
+}
+main().catch(e=>{console.error(e);process.exitCode=1})
