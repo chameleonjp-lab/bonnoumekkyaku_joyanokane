@@ -1,5 +1,5 @@
-import ja from '../lang/ja.js?v=5';
-import original from '../data/words.js?v=5';
+import ja from '../lang/ja.js?v=6';
+import original from '../data/words.js?v=6';
 
 export const languages={
  ja:'日本語',en:'English',es:'Español','pt-BR':'Português (Brasil)','zh-Hans':'简体中文',
@@ -29,7 +29,7 @@ export function localizedWords(terms){
 }
 export async function loadLocale(id){
  const code=Object.hasOwn(languages,id)?id:'ja';
- const pack=code==='ja'?{default:ja}:await import('../lang/'+code+'.js?v=5');
+ const pack=code==='ja'?{default:ja}:await import('../lang/'+code+'.js?v=6');
  return {code,ui:pack.default,words:localizedWords(pack.terms)}
 }
 export function applyLocale(code,t){
@@ -44,10 +44,11 @@ export function applyLocale(code,t){
   '#retry':'reload','#repairAudio':'restore','#cleared':'purge','#seals span':'noLuck',
   '#stats div:first-child small':'timing','#stats div:last-child small':'power',
   '#detailsTitle span':'details','#goneTab span':'goneBtn','#leftTab span':'leftBtn',
-  '#top':'home','#share span':'share','#shareCopy':'shareCopy','#viewText':'view','#back':'backResult'
+  '#top':'home','#share span':'share','#shareCopy':'shareCopy','#imageButton':'scoreImage','#saveScore':'saveImage','#postX':'openX','#shareFile':'shareWithImage','#shareHeading':'scoreImage','#viewText':'view','#back':'backResult'
  };
  for(const [selector,key] of Object.entries(text))document.querySelector(selector).textContent=t[key];
  for(const key of ['help','pause','language'])document.getElementById(key).setAttribute('aria-label',t[key]);
  document.getElementById('code').textContent=code==='zh-Hans'?'简':code==='zh-Hant'?'繁':code.slice(0,2).toUpperCase();
+ document.getElementById('closeShare').setAttribute('aria-label',t.close);
  document.getElementById('language').value=code;
 }

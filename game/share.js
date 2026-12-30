@@ -29,3 +29,24 @@ export function restoreRun(data,words){
     ids.length!==108||new Set(ids).size!==108||!ids.every(n=>Number.isInteger(n)&&n>=1&&n<=108))return null;
  return {order:ids.map(n=>words[n-1]),result:r}
 }
+
+// iOS needs a direct user gesture. Never await image generation inside a tap.
+// Keep the public link inside the text, as a second URL item may displace the photo.
+export function sharePayload(client,file,post){
+ if(!file?.size||!client?.share||!client.canShare)return null;
+ const payload={files:[file],text:post};
+ try{
+  if(client.canShare({files:payload.files})&&client.canShare(payload))return payload;
+ }catch{}
+ return null
+}
+export async function sendScore(client,file,post){
+ const payload=sharePayload(client,file,post);
+ if(!payload)return 'manual';
+ try{
+  await client.share(payload);
+  return 'handed-off'
+ }catch(error){
+  return error?.name==='AbortError'?'cancelled':'manual'
+ }
+}
