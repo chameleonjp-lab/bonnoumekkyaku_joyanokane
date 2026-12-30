@@ -267,7 +267,7 @@ h1{font-size:min(14.8cqw,8.35cqh)}
 #shareBox .inside{padding:clamp(10px,3.3cqw,22px);display:grid;gap:clamp(9px,1.45cqh,17px);grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
 #shareBox header{display:flex;justify-content:space-between;align-items:center;text-align:left}
 #shareHeading{font-size:clamp(19px,5.1cqw,28px)}
-#closeShare{width:44px!important;flex:none;min-height:44px;font:28px/1 var(--sans);border-radius:50%;border:1px solid #ffdb8f57;color:#ffe6b1}
+#closeShare{width:max(44px,1.5em)!important;flex:none;min-height:max(44px,1.5em);display:grid;place-items:center;font:28px/1.25 var(--sans);border-radius:50%;border:1px solid #ffdb8f57;color:#ffe6b1}
 #picture img{display:block;width:100%;height:auto;user-select:auto;-webkit-user-select:auto;-webkit-touch-callout:default}
 #shareFile{height:auto;max-height:none;letter-spacing:0;line-height:1.36;padding:11px 9px}
 #howShare{font:clamp(14px,3.8cqw,20px)/1.6 var(--sans);text-wrap:pretty;line-break:strict;text-align:start}
@@ -283,7 +283,7 @@ h1{font-size:min(14.8cqw,8.35cqh)}
 .complete #final{margin:1.05cqh 0 1.65cqh;gap:1cqw;display:grid;grid-template-columns:minmax(0,1fr) 31cqw minmax(0,1fr);align-items:center;text-shadow:0 1px 6px #480000}
 .complete #final #purged{font-size:14cqw;letter-spacing:0;background:none;-webkit-text-fill-color:currentColor}
 .complete #final #perfectDigits{display:block;width:100%;height:auto;align-self:center;pointer-events:none}
-.complete #final span{font-size:5.25cqw;color:#ffe6a3;white-space:normal;text-wrap:balance;hyphens:none;word-break:keep-all}
+.complete #final span{font-size:5.25cqw;color:#ffe6a3;min-width:0;white-space:normal;text-wrap:balance;overflow-wrap:anywhere;hyphens:none;word-break:normal}
 .complete #final small{white-space:nowrap}
 .local .complete #final span{font-size:4.12cqw}
 :lang(vi) .complete #final span{font-size:3.96cqw}
@@ -356,7 +356,7 @@ h1{font-size:min(14.8cqw,8.35cqh)}
 @container(max-height:660px){
  #motto{width:32cqw;margin-bottom:.2cqh}
 }
-:lang(ru) .complete #final span{font-size:3.6cqw;white-space:nowrap;letter-spacing:0}
+:lang(ru) .complete #final span{font-size:3.6cqw;hyphens:auto;letter-spacing:0}
 :lang(ru) #imageButton{hyphens:none}
 @container(max-height:700px){
  .complete#scoreFace{padding:8.75cqw 3.7cqw 6.8cqw}
